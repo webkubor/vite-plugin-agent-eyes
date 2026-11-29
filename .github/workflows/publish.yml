@@ -58,8 +58,7 @@ jobs:
 
       # 发版门禁只挂在 `package.json#scripts.prepublishOnly` 上（npm publish
       # 一定执行它），所以本地 / CI 走的是同一条路径、同一个脚本 ——
-      # prepublish-gate.mjs + readme-gate.mjs（真源 CortexOS/scripts/release-gate/
-      # 下同名脚本，各仓一份拷贝）。这里**不重复写**产物清单校验：
+      # 使用仓内门禁。这里**不重复写**产物清单校验：
       # 2026-09-26 在同族仓发生过「CI 里另写一份 need 数组，漏了 assets，
       # README 11 张截图从没进 tarball，npm 页面全是坏图而 CI 全绿」。
       # 「多处各拦一道」的实际效果是把判据拆散，删掉之后只剩一份。

@@ -1,6 +1,5 @@
 # Agent Eyes 诊断页重做 —— worktree 说明
 
-任务：`t_20261104040917eb48c8`（CS 执行队列，owner 2026-11-04 建单）
 PR：<https://github.com/webkubor/vite-plugin-agent-eyes/pull/14>
 分支：`feat/diagnostics-panel-redesign`（commit `1fad7cb` + `e021ddb`）
 
