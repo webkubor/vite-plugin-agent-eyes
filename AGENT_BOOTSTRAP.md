@@ -11,7 +11,7 @@ The plugin itself is agent-agnostic: it writes plain files under `log/`, so Code
 | Codex | Yes | `AGENTS.md` | Codex reliably reads `AGENTS.md` in the workspace hierarchy. |
 | Claude Code | Yes | `CLAUDE.md`; optional `.claude/skills/agent-eyes/SKILL.md` | Use both when you want a global project rule plus a reusable skill. |
 | Gemini CLI | Yes | `GEMINI.md` | Gemini needs a concise project instruction because it may not inspect package docs unless told. |
-| Hermes agent | Yes | Hermes task prompt or `.agents/skills/agent-eyes/SKILL.md` | In CortexOS projects, register the skill or include the snippet in the Hermes task template. |
+| Hermes agent | Yes | Hermes task prompt or `.agents/skills/agent-eyes/SKILL.md` | Register the skill or include the snippet in the Hermes task template. |
 | Generic agent | Yes | `AGENT_GUIDE.md` or task prompt | The logs are plain text/JSON/HTML/PNG files. |
 
 ## Automatic (since 0.15.0, recommended)
@@ -98,7 +98,7 @@ Use one of these entries, depending on your Hermes setup:
 
 or include the shared rule in the Hermes task template/prompt.
 
-For CortexOS/Hermes flows, the practical rule is:
+For Hermes flows, the practical rule is:
 
 ```text
 When assigned a Vite debugging task, first read node_modules/vite-plugin-agent-eyes/AGENT_GUIDE.md and the generated log/README.md if present.

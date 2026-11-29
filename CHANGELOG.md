@@ -49,7 +49,7 @@
 ## [0.15.1] - 2026-09-15
 
 ### Fixed
-- `agentGit` 不再可能把钩子装到非仓库目录、凭空造出假 `.git` 壳。旧实现把 `git rev-parse --git-common-dir` 的相对输出和相对 `core.hooksPath` 都拿 vite root 当基准解析，而 git 对相对 `core.hooksPath` 的语义是**相对工作树顶层**——root 是子目录（monorepo / `root: 'website'`）时解析错位到不存在的路径，`mkdir -p` 会造出只有 `hooks/` 的假 `.git`（实测曾出现在 `~/dev` 和 `~`）。这种壳会让「见 `.git` 即仓库」的下游工具静默出错：`cs repo scan` 命中即 SkipDir，整个 `~/dev` 被当成一个仓库，台账本地检出从 62 掉到 13。修复四层：
+- `agentGit` 不再可能把钩子装到非仓库目录、凭空造出假 `.git` 壳。旧实现把 `git rev-parse --git-common-dir` 的相对输出和相对 `core.hooksPath` 都拿 vite root 当基准解析，而 git 对相对 `core.hooksPath` 的语义是**相对工作树顶层**——root 是子目录（monorepo / `root: 'website'`）时解析错位到不存在的路径，`mkdir -p` 会造出只有 `hooks/` 的假 `.git`（实测曾出现在 `~/dev` 和 `~`）。这种壳会让「见 `.git` 即仓库」的下游工具静默出错。修复四层：
   1. git dir 一律用 `--path-format=absolute` 拿绝对路径（老 git 回退相对解析）；
   2. 相对 `core.hooksPath` 按 git 语义相对 toplevel 解析（`claimHooksPath` 写入的相对值同步改为相对 toplevel）；
   3. 安装前硬校验 git dir 含 `HEAD`，缺失即拒装并报错；

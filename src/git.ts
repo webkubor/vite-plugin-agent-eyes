@@ -106,7 +106,7 @@ interface GitHooks {
  * 相对 core.hooksPath 都拿 vite root 当基准 resolve —— 但 git 对相对 core.hooksPath 的语义
  * 是相对 toplevel（实测基准）。root ≠ toplevel（子目录 root / monorepo / cwd 漂移）时解析
  * 错位到不存在的路径，后续 mkdir -p 会凭空造出只有 hooks/ 的假 .git（曾出现在 ~/dev 和 ~），
- * 下游 cs repo scan 命中假 .git 即 SkipDir，整个 ~/dev 被当成一个仓库、台账静默清零。
+ * 仓库扫描器可能在假 .git 处停止向下遍历，漏掉真正的仓库。
  */
 function resolveHooks(root: string): GitHooks | { error: string } | null {
   const inside = sh('git rev-parse --is-inside-work-tree', root)
@@ -158,7 +158,7 @@ export interface FakeGitShell {
 /**
  * 从 startDir 向上（含自身，默认走到 $HOME 为止）检测「假 .git 壳」：
  * 是目录、但没有 HEAD 也没有 objects —— 真 git dir 必有 HEAD，这种壳通常是旧版 agentGit
- * mkdir -p 造出来的，会让 cs repo scan 等「见 .git 即仓库」的工具静默出错。
+ * mkdir -p 造出来的，会让 「见 .git 即仓库」的扫描工具静默出错。
  */
 export function findFakeGitShells(startDir: string, stopDir: string = os.homedir()): FakeGitShell[] {
   const shells: FakeGitShell[] = []
@@ -361,7 +361,7 @@ export function agentGit(options: AgentGitOptions = {}): Plugin {
       for (const shell of shells) {
         warn(
           `检测到假 .git 壳（无 HEAD/objects${shell.managedByAgentEyes ? '，含 agent-eyes 钩子，系旧版 agentGit 误装' : ''}）：${shell.gitDir}\n` +
-            `  → 它会让 cs repo scan 等工具把 ${shell.dir} 误判为仓库。确认非真仓库后清理：mv '${shell.gitDir}' '${shell.gitDir}.fake-shell-bak'`,
+            `  → 它会让 仓库扫描工具把 ${shell.dir} 误判为仓库。确认非真仓库后清理：mv '${shell.gitDir}' '${shell.gitDir}.fake-shell-bak'`,
         )
       }
 

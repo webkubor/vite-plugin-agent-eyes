@@ -647,7 +647,7 @@ const ROOT_MANIFEST = `# Agent 遥测日志（按 dev 端口隔离）
 
 多个 agent/dev server 可同目录、不同端口并行，**各自的日志在 \`log/<port>/\`**，互不覆盖。
 
-- 你的 dev 端口看 \`cs dev\` / vite 启动输出（如 5175）。
+- 你的 dev 端口看 Vite 启动输出（如 5175）。
 - 你的日志在 \`log/<你的端口>/\`：\`errors.log\` / \`console.log\` / \`interaction.log\` / \`api-calls.log\` / \`proxy-*.log\` / \`auth-state.json\` / \`snapshots/\`。
 - \`instances.json\` 列出当前在写日志的端口 / 分支 / pid，方便确认你该读哪个。
 - \`project-guide.json\` 是项目体检：结构、alias、配置环境变量/scripts 诊断及 agent 指令文档体积预警。
