@@ -1,26 +1,28 @@
-<div align="center">
+<h1 align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/gh/webkubor/free-imgbed@main/vite-plugin-agent-eyes/mark-v3-dark.svg"><img src="https://cdn.jsdelivr.net/gh/webkubor/free-imgbed@main/vite-plugin-agent-eyes/mark-v3.svg" width="40" height="40" align="absmiddle" alt="" /></picture> vite-plugin-agent-eyes</h1>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/gh/webkubor/free-imgbed@main/vite-plugin-agent-eyes/mark-v3-dark.svg"><img src="https://cdn.jsdelivr.net/gh/webkubor/free-imgbed@main/vite-plugin-agent-eyes/mark-v3.svg" alt="Agent Eyes logo" width="72" height="72" /></picture>
+<p align="center"><strong>简体中文</strong> / <a href="README.en.md">English</a></p>
 
-<h1 align="center">👀 vite-plugin-agent-eyes</h1>
+<p align="center">让 AI agent 看见正在运行的网站。运行时错误、接口、路由和页面截图落成可读线索；人打开网页就能看见可视化面板。</p>
 
-**让 AI agent 看见正在运行的网站。** 运行时错误、接口、路由和页面截图落成可读线索；人打开网页就能看见可视化面板。
+<p align="center">
+  <a href="https://www.npmjs.com/package/vite-plugin-agent-eyes"><img src="https://img.shields.io/npm/v/vite-plugin-agent-eyes?style=flat&color=3fb950&logo=npm&label=npm" alt="npm version" /></a>
+  <a href="https://www.npmjs.com/package/vite-plugin-agent-eyes"><img src="https://img.shields.io/npm/dm/vite-plugin-agent-eyes?style=flat&color=6d7f9c&label=downloads" alt="monthly npm downloads" /></a>
+  <a href="https://github.com/webkubor/vite-plugin-agent-eyes/releases"><img src="https://img.shields.io/github/v/release/webkubor/vite-plugin-agent-eyes?style=flat&color=181717&label=release" alt="release" /></a>
+  <a href="https://github.com/webkubor/vite-plugin-agent-eyes/actions/workflows/compat.yml?query=branch%3Amain"><img src="https://github.com/webkubor/vite-plugin-agent-eyes/actions/workflows/compat.yml/badge.svg?branch=main" alt="main 分支 Vite 兼容性 CI" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/webkubor/vite-plugin-agent-eyes?style=flat" alt="许可证" /></a>
+</p>
 
-<a href="https://www.npmjs.com/package/vite-plugin-agent-eyes"><img src="https://img.shields.io/npm/v/vite-plugin-agent-eyes?style=for-the-badge&color=3fb950&logo=npm&label=npm" alt="npm version" /></a>
-<a href="https://www.npmjs.com/package/vite-plugin-agent-eyes"><img src="https://img.shields.io/npm/dm/vite-plugin-agent-eyes?style=for-the-badge&color=6d7f9c&label=downloads" alt="monthly npm downloads" /></a>
-<a href="https://github.com/webkubor/vite-plugin-agent-eyes/releases"><img src="https://img.shields.io/github/v/release/webkubor/vite-plugin-agent-eyes?style=for-the-badge&color=181717&label=release" alt="release" /></a>
-
-[English](./README.en.md) · [在线文档](https://webkubor.github.io/vite-plugin-agent-eyes/) · [更新日志](./CHANGELOG.md)
-
-</div>
-
-## 30 秒看懂它
+<p align="center">
+  <strong><a href="https://www.npmjs.com/package/vite-plugin-agent-eyes">npm 安装</a></strong> · <a href="#一分钟接入">快速上手</a> · <a href="https://webkubor.github.io/vite-plugin-agent-eyes/">在线文档</a> · <a href="./CHANGELOG.md">更新日志</a> · <a href="LICENSE">许可证</a>
+</p>
 
 <p align="center">
   <img src="assets/demo/agent-eyes-v0.17.1-log.png" alt="Agent Eyes 0.17.1 隔离演示：模拟异常写入本地 errors.log" width="900" />
 </p>
 
 > 这是 npm 版 0.17.1 在隔离 Vite 8 示例中的真实画面：触发模拟异常后，页面读取插件写出的本地 `errors.log`。[素材与采样说明](./assets/demo/README.md)。
+
+## 30 秒看懂它
 
 https://github.com/user-attachments/assets/e039b812-c366-421f-9f08-afdee5ea428a
 

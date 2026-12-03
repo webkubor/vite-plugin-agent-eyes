@@ -1,26 +1,28 @@
-<div align="center">
+<h1 align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/gh/webkubor/free-imgbed@main/vite-plugin-agent-eyes/mark-v3-dark.svg"><img src="https://cdn.jsdelivr.net/gh/webkubor/free-imgbed@main/vite-plugin-agent-eyes/mark-v3.svg" width="40" height="40" align="absmiddle" alt="" /></picture> vite-plugin-agent-eyes</h1>
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/gh/webkubor/free-imgbed@main/vite-plugin-agent-eyes/mark-v3-dark.svg"><img src="https://cdn.jsdelivr.net/gh/webkubor/free-imgbed@main/vite-plugin-agent-eyes/mark-v3.svg" alt="Agent Eyes logo" width="72" height="72" /></picture>
+<p align="center"><a href="README.md">简体中文</a> / <strong>English</strong></p>
 
-# 👀 vite-plugin-agent-eyes
+<p align="center">Give your AI agent eyes on the running website. Errors, requests, routes, and screenshots become readable evidence. Humans get a visual panel right on the page.</p>
 
-**Give your AI agent eyes on the running website.** Errors, requests, routes, and screenshots become readable evidence. Humans get a visual panel right on the page.
+<p align="center">
+  <a href="https://www.npmjs.com/package/vite-plugin-agent-eyes"><img src="https://img.shields.io/npm/v/vite-plugin-agent-eyes?style=flat&color=3fb950&logo=npm&label=npm" alt="npm version" /></a>
+  <a href="https://www.npmjs.com/package/vite-plugin-agent-eyes"><img src="https://img.shields.io/npm/dm/vite-plugin-agent-eyes?style=flat&color=6d7f9c&label=downloads" alt="monthly npm downloads" /></a>
+  <a href="https://github.com/webkubor/vite-plugin-agent-eyes/releases"><img src="https://img.shields.io/github/v/release/webkubor/vite-plugin-agent-eyes?style=flat&color=181717&label=release" alt="release" /></a>
+  <a href="https://github.com/webkubor/vite-plugin-agent-eyes/actions/workflows/compat.yml?query=branch%3Amain"><img src="https://github.com/webkubor/vite-plugin-agent-eyes/actions/workflows/compat.yml/badge.svg?branch=main" alt="Vite compatibility CI on main" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/webkubor/vite-plugin-agent-eyes?style=flat" alt="license" /></a>
+</p>
 
-<a href="https://www.npmjs.com/package/vite-plugin-agent-eyes"><img src="https://img.shields.io/npm/v/vite-plugin-agent-eyes?style=for-the-badge&color=3fb950&logo=npm&label=npm" alt="npm version" /></a>
-<a href="https://www.npmjs.com/package/vite-plugin-agent-eyes"><img src="https://img.shields.io/npm/dm/vite-plugin-agent-eyes?style=for-the-badge&color=6d7f9c&label=downloads" alt="monthly npm downloads" /></a>
-<a href="https://github.com/webkubor/vite-plugin-agent-eyes/releases"><img src="https://img.shields.io/github/v/release/webkubor/vite-plugin-agent-eyes?style=for-the-badge&color=181717&label=release" alt="release" /></a>
-
-[中文](./README.md) · [Documentation](https://webkubor.github.io/vite-plugin-agent-eyes/) · [Changelog](./CHANGELOG.md)
-
-</div>
-
-## See it in 30 seconds
+<p align="center">
+  <strong><a href="https://www.npmjs.com/package/vite-plugin-agent-eyes">Install from npm</a></strong> · <a href="#start-in-a-minute">Quick start</a> · <a href="https://webkubor.github.io/vite-plugin-agent-eyes/">Documentation</a> · <a href="./CHANGELOG.md">Changelog</a> · <a href="LICENSE">License</a>
+</p>
 
 <p align="center">
   <img src="assets/demo/agent-eyes-v0.17.1-log.png" alt="Agent Eyes 0.17.1 isolated demo: a simulated error written to local errors.log" width="900" />
 </p>
 
 > The npm release 0.17.1 running in an isolated Vite 8 example: after a simulated browser error, the page reads the plugin's actual local `errors.log`. [Capture details](./assets/demo/README.md).
+
+## See it in 30 seconds
 
 https://github.com/user-attachments/assets/e039b812-c366-421f-9f08-afdee5ea428a
 
