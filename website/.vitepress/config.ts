@@ -15,6 +15,19 @@ export default defineConfig({
   cleanUrls: true,
   lastUpdated: true,
 
+  // 搜索引擎：生成 /vite-plugin-agent-eyes/sitemap.xml，并给每页加 canonical
+  sitemap: {
+    hostname: 'https://webkubor.github.io/vite-plugin-agent-eyes/',
+  },
+  transformPageData(pageData) {
+    const path = pageData.relativePath.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '')
+    pageData.frontmatter.head ??= []
+    pageData.frontmatter.head.push([
+      'link',
+      { rel: 'canonical', href: `https://webkubor.github.io/vite-plugin-agent-eyes/${path}` },
+    ])
+  },
+
   head: [
     ['meta', { name: 'theme-color', content: '#39d353' }],
     ['meta', { property: 'og:image', content: agentEyesBanner }],
