@@ -69,6 +69,8 @@ export default defineConfig({
         cssVars: { declareFrom: ['node_modules/@acme/design-tokens/tokens.css'] },
         // 提交动了 .env* 时比对环境文件对：变量集合与业务取值分叉按 bug 拦截
         envParity: { files: ['.env.production', '.env.test'], ignoreVars: [] },
+        // 源语言包新增的文案，每种支持语言都要有；占位符要和源一致
+        i18n: { localesDir: 'src/locales', sourceLanguages: ['zh', 'en'] },
       },
     }),
   ],
@@ -107,7 +109,8 @@ agentGit({
 | `noAny` | warn | TypeScript 新增显式 `any` |
 | `noConsoleLog` | warn | 前端源码新增 `console.log` |
 | `cssVars` | **block** | 新增行里 `var(--x)` 引用了从未声明的自定义属性（0.14.0+） |
-| `envParity` | **block** | 提交动了 `.env*` 时，环境文件对之间变量集合缺失或业务取值分叉（Unreleased） |
+| `envParity` | **block** | 提交动了 `.env*` 时，环境文件对之间变量集合缺失或业务取值分叉（0.17.0+） |
+| `i18n` | **block** | 源语言包本次新增的 key 缺某种语言翻译，或占位符与源不一致（0.19.0+） |
 
 每次提交会在控制台打印报告，并写入 `log/guard-report.json`。这个文件给 agent 后续排查用；运行时日志仍在 `log/<port>/`。
 
@@ -127,6 +130,30 @@ agentGit({
 | `files` | `['.env.production', '.env.test']` | 要比对的环境文件对（相对仓库根）；单环境项目（无 .env.test）自动跳过 |
 | `allowDiffKeywords` | `['url','host','domain','endpoint','origin','port','site','base']` | 变量名（小写化后）包含关键字时允许两环境取值不同 |
 | `ignoreVars` | `[]` | 完全跳过的变量名，用于显式保留的单一环境标记 |
+
+## i18n：新增文案必须每种语言都有
+
+漏翻在构建、lint、单测里都不报错，只有切到那种语言的真人才看得到——多语言站点上线前往往要靠测试逐个语言点一遍才发现。这道检查把它提前到提交时：
+
+1. **只看源语言包本次新增的 key**（对比 `HEAD`）。每种支持语言都必须有对应条目，复数按同一基础 key 的任一形式算（`count_one` / `count_other` 对 `count` 都算有）。存量缺口不阻断，接入当天不会被历史债淹没。
+2. **源语言新增或改了值的 key，目标语言已有的那条占位符必须一致**。支持 i18next `{{name}}` 与 ICU / vue-i18n `{name}`；机翻最容易丢变量、改变量名。
+3. **任一 staged 语言包 JSON 解析失败直接拦截。**
+
+| 配置 | 默认 | 说明 |
+|------|------|------|
+| `localesDir` | 依次探测 `src/locales`、`locales`、`src/i18n/locales`、`src/i18n`、`public/locales` | 支持 `<dir>/<lang>/<ns>.json` 与 `<dir>/<lang>.json` 两种布局 |
+| `sourceLanguages` | `['en']` | 人工维护的源语言；多个源语言时互相也要求齐全 |
+| `languages` | 自动取目录下的语言 | 显式列出支持的语言全集 |
+| `ignoreKeys` | `[]` | 精确 key 或 `key.` 子树，如只在开发环境出现的调试文案 |
+
+同一批新增 key 缺的语言相同时合成一条报告，例如：
+
+```text
+- block i18n: src/locales/en/billing.json: 新增文案缺 14 种语言翻译（de, es, fr, …）：billing.newHint
+- block i18n: src/locales/ja/billing.json: 占位符与源语言（en/zh）不一致：billing.newHint
+```
+
+单语言项目、找不到语言包目录、或源语言不在语言列表里时自动跳过。Git hook 里的这道检查从项目已安装的 `vite-plugin-agent-eyes` 加载；依赖没装时只打印 notice、不阻断。也可以在自有脚本里直接调用 `runI18nChecks(cwd, normalizeGuardConfig(opts).checks.i18n, collectStagedFiles(cwd))`。
 
 ## cssVars：为什么它和 secrets 一样是 block
 

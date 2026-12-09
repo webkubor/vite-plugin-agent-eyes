@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-09
+
+### Added
+- agentGuard 新检查项 `i18n`（默认 block）：提交动了语言包时，源语言（默认 `en`，可设 `['zh','en']`）本次新增的 key 每种支持语言都必须有，复数按同一基础 key 的任一形式算；新增或改了值的 key，目标语言的占位符（i18next `{{x}}`、ICU `{x}`）必须与源一致；语言包 JSON 解析失败直接拦截。只看本次新增，存量缺口不阻断。支持 `<dir>/<lang>/<ns>.json` 与 `<dir>/<lang>.json` 两种布局，语言包目录与语言列表自动探测。同批缺口合并成一条报告。导出 `runI18nChecks` 与 `collectStagedFiles`，供不走 Git hook 的项目在自有提交脚本里调用。
+
 ## [0.18.0] - 2026-11-10
 
 ### Added

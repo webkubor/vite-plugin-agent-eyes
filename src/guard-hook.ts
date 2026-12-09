@@ -251,6 +251,28 @@ function renderGuardReport(result) {
 }
 `
 
+/**
+ * i18n 检查要读语言包目录、比对 HEAD 与 index，逻辑较重，不内联进 hook；
+ * hook 位于 <repo>/.git/hooks，裸模块名会沿父目录解析到项目自己的 node_modules。
+ * 依赖没装时只提示、不阻断（与「未启动过 vite 时 guard 不存在」同一降级口径）。
+ */
+const HOOK_I18N_SOURCE = String.raw`
+if (I18N_CONFIG.enabled) {
+  const staged = collectStagedFiles(process.cwd());
+  if (staged.some((file) => file.path.endsWith('.json'))) {
+    try {
+      const eyes = await import('vite-plugin-agent-eyes');
+      const extra = eyes.runI18nChecks(process.cwd(), I18N_CONFIG, staged);
+      if (extra.length > 0) {
+        result = finalizeGuardResult(process.cwd(), GUARD_REPORT_FILE, resultFromItems(result.level, [...result.items, ...extra]));
+      }
+    } catch (error) {
+      console.log('[agent-eyes:guard] notice i18n: 未运行（' + (error instanceof Error ? error.message : String(error)) + '）');
+    }
+  }
+}
+`
+
 /** 创建可直接写入 Git hook 的自包含 Node ESM guard 脚本。 */
 export function createGuardHookScript(options: AgentGuardOptions = {}): string {
   const optionsJson = JSON.stringify(options)
@@ -259,7 +281,10 @@ export function createGuardHookScript(options: AgentGuardOptions = {}): string {
     `const DESIGN_TOKENS_CONFIG = ${JSON.stringify(normalizeGuardConfig(options).checks.designTokens)};`,
     `const runDesignTokenChecks = ${runDesignTokenChecks.toString()};`,
     HOOK_RUNTIME_SOURCE.trim(),
-    `const result = runGuard(${optionsJson}, process.cwd());`,
+    `let result = runGuard(${optionsJson}, process.cwd());`,
+    `const I18N_CONFIG = ${JSON.stringify(normalizeGuardConfig(options).checks.i18n)};`,
+    `const GUARD_REPORT_FILE = ${JSON.stringify(normalizeGuardConfig(options).reportFile)};`,
+    HOOK_I18N_SOURCE.trim(),
     'console.log(renderGuardReport(result));',
     'process.exit(result.passed ? 0 : 1);',
     '',

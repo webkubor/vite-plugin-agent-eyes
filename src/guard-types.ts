@@ -65,6 +65,18 @@ export interface GuardEnvParityOptions {
   ignoreVars?: string[]
 }
 
+/** 多语言门禁配置。 */
+export interface GuardI18nOptions {
+  /** 语言包目录（相对仓库根）；默认按 src/locales、locales、src/i18n/locales、src/i18n、public/locales 顺序探测。 */
+  localesDir?: string
+  /** 人工维护的源语言，默认 ['en']；这些语言里新增的 key 要求其它每种语言都有。 */
+  sourceLanguages?: string[]
+  /** 支持的语言全集；默认取语言包目录下的语言子目录 / `<lang>.json`。 */
+  languages?: string[]
+  /** 跳过的 key（精确匹配或作为前缀匹配 `key.` 子树）。 */
+  ignoreKeys?: string[]
+}
+
 /** 内置检查项配置。 */
 export interface AgentGuardChecks {
   /** 检测新增颜色字面量，默认 warn。 */
@@ -85,6 +97,8 @@ export interface AgentGuardChecks {
   cssVars?: GuardCheckSwitch | GuardCssVarsOptions
   /** 检测环境文件对之间的变量集合与取值分叉（env 开业务功能 = 测试与生产行为不一致）。 */
   envParity?: GuardCheckSwitch | GuardEnvParityOptions
+  /** 检测源语言包本次新增的 key 是否每种语言都有、占位符是否一致。 */
+  i18n?: GuardCheckSwitch | GuardI18nOptions
 }
 
 /** agentGuard 用户配置。 */
@@ -139,6 +153,18 @@ export interface NormalizedEnvParityCheck extends NormalizedGuardCheck {
   ignoreVars: string[]
 }
 
+/** 标准化后的多语言门禁配置。 */
+export interface NormalizedI18nCheck extends NormalizedGuardCheck {
+  /** 显式配置的语言包目录；undefined 表示运行时自动探测。 */
+  localesDir?: string
+  /** 源语言。 */
+  sourceLanguages: string[]
+  /** 支持的语言全集；空数组表示运行时从语言包目录探测。 */
+  languages: string[]
+  /** 跳过的 key。 */
+  ignoreKeys: string[]
+}
+
 /** 标准化后的 guard 配置。 */
 export interface NormalizedGuardConfig {
   /** guard 等级。 */
@@ -158,6 +184,7 @@ export interface NormalizedGuardConfig {
     noConsoleLog: NormalizedGuardCheck
     cssVars: NormalizedCssVarsCheck
     envParity: NormalizedEnvParityCheck
+    i18n: NormalizedI18nCheck
   }
 }
 
