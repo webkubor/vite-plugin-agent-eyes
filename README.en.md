@@ -89,3 +89,7 @@ MIT · [Issues](https://github.com/webkubor/vite-plugin-agent-eyes/issues)
 `designTokens` warns by default when staged additions contain hardcoded hex colors, numeric CSS color functions, or Tailwind arbitrary colors. Enable blocking with `agentGit({ guard: { checks: { designTokens: 'block' } } })`; global `level: 'warn'` still downgrades it.
 
 For exceptions use `designTokens: { level: 'warn', tokenFiles: ['**/tokens.*', '**/*tokens*.css', '**/theme.*', '**/design-tokens/**', '**/styles/variables.*'], allowValues: ['#000'] }`. `tokenFiles` replaces the defaults and supports `*`, `**`, and `?`; allowed values match case-insensitively after trimming. Token declarations, comments, tests, fixtures, and SVG assets are exempt. This is a lightweight added-line check, not a CSS/JS parser: multiline functions, computed expressions, and named colors are outside its scope. Restart dev after upgrading to regenerate the hook. See the [API guide](https://webkubor.github.io/vite-plugin-agent-eyes/api/agent-guard).
+
+## i18n guard (0.19.0+)
+
+`i18n` blocks by default when a commit touches locale files: every key newly added to a source language (default `en`; set `sourceLanguages: ['zh', 'en']`) must exist in every supported language, and placeholders (`{{x}}` / `{x}`) must match the source. Invalid locale JSON is blocked. Only new keys are checked, so existing gaps never block. The locale directory and language list are detected automatically. See the [Guard guide](https://webkubor.github.io/vite-plugin-agent-eyes/guide/guard).
