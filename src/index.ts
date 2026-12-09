@@ -22,15 +22,18 @@ import {
 } from './project-guide'
 import {
   agentGuard,
+  collectStagedFiles,
   createGuardHookScript,
   normalizeGuardConfig,
   renderGuardReport,
   runGuard,
+  runI18nChecks,
   type AgentGuardChecks,
   type AgentGuardLevel,
   type AgentGuardOptions,
   type GuardCssVarsOptions,
   type GuardDesignTokensOptions,
+  type GuardI18nOptions,
   type GuardReportItem,
   type GuardResult,
   type GuardSeverity,
@@ -70,10 +73,12 @@ export { inspectInstructions, isInstructionDocument } from './instruction-check'
 export type { InstructionCheckOptions, InstructionInspection, InstructionDocument } from './instruction-check'
 export {
   agentGuard,
+  collectStagedFiles,
   createGuardHookScript,
   normalizeGuardConfig,
   renderGuardReport,
   runGuard,
+  runI18nChecks,
 }
 export type {
   AgentGuardChecks,
@@ -81,6 +86,7 @@ export type {
   AgentGuardOptions,
   GuardCssVarsOptions,
   GuardDesignTokensOptions,
+  GuardI18nOptions,
   GuardReportItem,
   GuardResult,
   GuardSeverity,

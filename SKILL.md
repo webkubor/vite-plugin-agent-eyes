@@ -1,7 +1,7 @@
 ---
 name: agent-eyes
 description: "vite-plugin-agent-eyes 的 agent 使用手册。两块能力：① 自愈遥测——读结构化运行时日志（API/错误/控制台/交互/代理 header）+ 脱敏登录态 + 截图 + DOM 快照，不靠猜代码就诊断修复；② 提交治理——agentGit（去 husky，统一 pre-commit/post-commit + 飞书通知）、agentGuard（提交期硬拦 secret/超长文件/屎山）、agentSizeWatch（dev 期实时警告超长文件）。在 Vite/Astro 项目里配置 agentGit/agentGuard/agentSizeWatch 或排查 guard 拦截/误报时必读。"
-version: 0.18.0
+version: 0.19.0
 ---
 
 # Vite Agent Debugger
@@ -68,7 +68,7 @@ recordLoginSuccess({ userId, email, name, roles, tenantId })
 |------|------|------|
 | `agentEyes` | dev 启动 | 默认组合入口：日志 + 自动客户端埋点 + 项目体检 + size watch + guard-only git hook |
 | `agentGit` | 提交前/后 | 替代 husky：跑 `precommit` 命令 + 可内嵌 `guard`；提交后飞书通知。自带 rebase/cherry 重放去重 |
-| `agentGuard` | 提交时 | 硬拦 staged：secret/超大文件/超长行数/TODO/any/console.log/未声明 cssVars/env 分叉（envParity：动了 `.env*` 就比对 `.env.production` vs `.env.test` 的变量集合与业务取值，防「测试没问题、上线有问题」）。**已用 agentGit 就配进 `agentGit({ guard })`，别再单独挂**（争用 pre-commit） |
+| `agentGuard` | 提交时 | 硬拦 staged：secret/超大文件/超长行数/TODO/any/console.log/未声明 cssVars/漏翻（i18n：新增文案缺语言或占位符不一致）/env 分叉（envParity：动了 `.env*` 就比对 `.env.production` vs `.env.test` 的变量集合与业务取值，防「测试没问题、上线有问题」）。**已用 agentGit 就配进 `agentGit({ guard })`，别再单独挂**（争用 pre-commit） |
 | `agentSizeWatch` | dev 写码当下 | 超长文件在控制台 `[agent-eyes:size]` warn，只警告不阻断。专治 AI 堆超长 CSS |
 
 **典型配置（本项目三仓在用的形态）：**
@@ -85,7 +85,7 @@ agentGit({
 ```
 
 **level**：`warn` 只报告 / `block`（推荐）红线阻断 / `strict` 暂等同 block。
-**guard.checks**：`['secrets','largeFiles','fileLength','todo','noAny','noConsoleLog','cssVars','envParity','designTokens']`，可按需开关；`cssVars`/`envParity` 默认 block（静默失效与 env 分叉都验不出来，按红线处理）。
+**guard.checks**：`['secrets','largeFiles','fileLength','todo','noAny','noConsoleLog','cssVars','envParity','designTokens','i18n']`，可按需开关；`cssVars`/`envParity`/`i18n` 默认 block（静默失效、env 分叉、漏翻都验不出来，按红线处理）。`i18n`：源语言包本次新增的 key 每种语言都要有、占位符一致，只看新增不追存量；`{ sourceLanguages: ['zh','en'] }` 设源语言。
 
 **两条 0.12.0 行为，配 guard 前必须知道（否则会以为是 bug）：**
 - **lockfile/压缩产物不计 `fileLength`**：`pnpm-lock.yaml`/`package-lock.json`/`yarn.lock`/`*.lock`/`go.sum`/`.min.js|css` 自动跳过——生成物非手写代码。要再扩名单改 `GENERATED_FILE_PATTERN`（guard-core + guard-hook 两份拷贝同步）。

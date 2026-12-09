@@ -104,4 +104,14 @@ agentGit({
   </picture>
 </a>
 
+### 多语言提交检查（0.19.0+）
+
+`i18n` 默认启用、严重度为 `block`：提交动了语言包时，源语言本次新增的 key 每种支持语言都要有，占位符（`{{x}}` / `{x}`）要和源一致，JSON 解析失败直接拦。只看本次新增，存量缺口不阻断；语言包目录（`src/locales` 等）和语言列表自动探测。
+
+```ts
+agentGit({ guard: { checks: { i18n: { sourceLanguages: ['zh', 'en'] } } } })
+```
+
+详见 [Guard 指南](https://webkubor.github.io/vite-plugin-agent-eyes/guide/guard)。
+
 MIT · [Issues](https://github.com/webkubor/vite-plugin-agent-eyes/issues)

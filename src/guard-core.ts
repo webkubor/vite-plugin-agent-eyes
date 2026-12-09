@@ -5,6 +5,7 @@
  */
 
 import { runDesignTokenChecks } from './guard-design-tokens'
+import { runI18nChecks } from './guard-i18n'
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -32,6 +33,7 @@ import {
   type GuardCssVarsOptions,
   type GuardEnvParityOptions,
   type GuardFileLengthOptions,
+  type GuardI18nOptions,
   type GuardLargeFilesOptions,
   type GuardReportItem,
   type GuardResult,
@@ -77,6 +79,11 @@ function envParityOptions(checks: AgentGuardOptions['checks']): GuardEnvParityOp
   return typeof checks.envParity === 'object' ? checks.envParity : {}
 }
 
+function i18nOptions(checks: AgentGuardOptions['checks']): GuardI18nOptions {
+  if (!checks || Array.isArray(checks)) return {}
+  return typeof checks.i18n === 'object' ? checks.i18n : {}
+}
+
 function switchValue<Key extends keyof AgentGuardChecks>(checks: AgentGuardOptions['checks'], key: Key): GuardCheckSwitch | undefined {
   if (!checks || Array.isArray(checks)) return undefined
   const value = checks[key]
@@ -109,6 +116,7 @@ export function normalizeGuardConfig(options: AgentGuardOptions = {}): Normalize
   const fileLength = fileLengthOptions(checks)
   const cssVars = cssVarsOptions(checks)
   const envParity = envParityOptions(checks)
+  const i18n = i18nOptions(checks)
   const designTokens = checks && !Array.isArray(checks) && typeof checks.designTokens === 'object' ? checks.designTokens : {}
 
   return {
@@ -156,6 +164,17 @@ export function normalizeGuardConfig(options: AgentGuardOptions = {}): Normalize
         files: envParity.files ?? DEFAULT_ENV_PARITY_FILES,
         allowDiffKeywords: envParity.allowDiffKeywords ?? DEFAULT_ENV_PARITY_ALLOW_DIFF_KEYWORDS,
         ignoreVars: envParity.ignoreVars ?? [],
+      },
+      i18n: {
+        enabled: enabledFor(checks, 'i18n'),
+        // 默认 block：漏翻在构建、lint、单测里都不报错，只有切到那种语言的真人才看得到
+        // （2026-12 ModelGo 控制台 17 种语言，新功能只补 zh/en，QA 测多语言才发现）。
+        // 只查本次新增 / 改动的 key，存量缺口不阻断，接入存量项目不会被历史债淹没。
+        severity: severityFor(level, switchValue(checks, 'i18n'), 'block'),
+        localesDir: i18n.localesDir,
+        sourceLanguages: i18n.sourceLanguages ?? ['en'],
+        languages: i18n.languages ?? [],
+        ignoreKeys: i18n.ignoreKeys ?? [],
       },
     },
   }
@@ -521,6 +540,11 @@ export function runGuard(options: AgentGuardOptions = {}, cwd = process.cwd()): 
     // 触发条件：本次提交动了 .env*（任一 mode 变体），才比对目标文件对的全量状态。
     if (config.checks.envParity.enabled && staged.some((file) => ENV_FILE_PATTERN.test(file.path))) {
       items.push(...runEnvParityChecks(cwd, config, staged))
+    }
+
+    // 触发条件：本次提交动了 .json（语言包目录与语言由 runI18nChecks 自行判断）。
+    if (config.checks.i18n.enabled && staged.some((file) => file.path.endsWith('.json'))) {
+      items.push(...runI18nChecks(cwd, config.checks.i18n, staged))
     }
 
     return finalizeGuardResult(cwd, config.reportFile, resultFromItems(config.level, items))
