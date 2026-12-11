@@ -1,7 +1,7 @@
 import { defineConfig } from 'vitepress'
 
 const agentEyesLogo =
-  'https://cdn.jsdelivr.net/gh/webkubor/free-imgbed@main/blog/projects/vite-plugin-agent-eyes/logo.webp'
+  'https://cdn.jsdelivr.net/gh/webkubor/free-imgbed@main/projects/vite-plugin-agent-eyes/mark-v3.svg'
 const agentEyesBanner =
   'https://cdn.jsdelivr.net/gh/webkubor/free-imgbed@main/blog/projects/vite-plugin-agent-eyes-banner/banner.webp'
 

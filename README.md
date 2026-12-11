@@ -1,4 +1,4 @@
-<h1 align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/gh/webkubor/free-imgbed@main/vite-plugin-agent-eyes/mark-v3-dark.svg"><img src="https://cdn.jsdelivr.net/gh/webkubor/free-imgbed@main/vite-plugin-agent-eyes/mark-v3.svg" width="40" height="40" align="absmiddle" alt="" /></picture> vite-plugin-agent-eyes</h1>
+<h1 align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="https://cdn.jsdelivr.net/gh/webkubor/free-imgbed@main/projects/vite-plugin-agent-eyes/mark-v3-dark.svg"><img src="https://cdn.jsdelivr.net/gh/webkubor/free-imgbed@main/projects/vite-plugin-agent-eyes/mark-v3.svg" width="40" height="40" align="absmiddle" alt="" /></picture> vite-plugin-agent-eyes</h1>
 
 <p align="center"><strong>简体中文</strong> / <a href="README.en.md">English</a></p>
 
