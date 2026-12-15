@@ -1,7 +1,7 @@
 ---
 name: agent-eyes
 description: "vite-plugin-agent-eyes 的 agent 使用手册。两块能力：① 自愈遥测——读结构化运行时日志（API/错误/控制台/交互/代理 header）+ 脱敏登录态 + 截图 + DOM 快照，不靠猜代码就诊断修复；② 提交治理——agentGit（去 husky，统一 pre-commit/post-commit + 飞书通知）、agentGuard（提交期硬拦 secret/超长文件/屎山）、agentSizeWatch（dev 期实时警告超长文件）。在 Vite/Astro 项目里配置 agentGit/agentGuard/agentSizeWatch 或排查 guard 拦截/误报时必读。"
-version: 0.19.0
+version: 0.20.0
 ---
 
 # Vite Agent Debugger
@@ -106,7 +106,8 @@ agentGit({
    - 登录/cookie/CORS/302 等网络层 → `log/<port>/proxy-<host>.log` 看 `Cookie(req)` 与 `Set-Cookie`。
    - 已登录 UI 还原 → `log/<port>/auth-state.json` 看当前账号画像。
    - 视觉问题 → `log/<port>/snapshots/` 看错误截图（PNG）+ DOM 快照（HTML）。
-   - 提交前门禁问题 → `log/guard-report.json` 看阻断 / 预警明细。
+   - 视觉门禁拦截 → 运行 `npx agent-eyes visual-gate --url <url> --themes dark,light --vlm auto`，查对比度、悬停态、按钮几何、深色原生灰按钮、水平溢出与可选本机 `vlm ui-review` 离线复核；详细报告在 `--out-dir/visual-gate-report.json`。
+- 提交前门禁问题 → `log/guard-report.json` 看阻断 / 预警明细。
 4. **噪声预判**：未登录时 `/auth/session` 的 401、浏览器扩展的 `runtime.lastError` 都是**预期噪声**，不是 bug，别去追。
 5. **改代码 → 重启 dev**（vite 配置/插件改动 HMR 不重载，必须重启）**→ 重新触发 → 再读日志验证**。日志每次启动清空，看到的就是本次。
 

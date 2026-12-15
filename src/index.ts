@@ -59,6 +59,23 @@ export { inspectConfiguration } from './project-diagnostics'
 export type { ConfigurationInspectionOptions, ConfigurationInspection, DiagnosticIssue } from './project-diagnostics'
 export { agentVisual, type AgentVisualOptions } from './visual'
 export { inspectBrowserCapability, captureScreenshot } from './cdp'
+export {
+  buildVisualAuditScript,
+  buildHoverTargetsScript,
+  formatVisualGateReport,
+  type VisualGateAuditConfig,
+  type VisualGateCookie,
+  type VisualGateDriver,
+  type VisualGateIssue,
+  type VisualGateOptions,
+  type VisualGatePageResult,
+  type VisualGateReport,
+  type VisualGateRule,
+  type VisualGateTheme,
+  type VisualGateVlmMode,
+  type VisualGateVlmResult,
+} from './visual-gate-audit'
+export { findBrowserExecutable, findLiteBrowserExecutable, runVisualGate, runVlmUiReview } from './visual-gate'
 export { inspectCrawler } from './crawler'
 export type { CrawlerInspection, CrawlerInspectionOptions, CrawlerFile } from './crawler'
 export { inspectEngineering } from './engineering'

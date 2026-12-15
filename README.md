@@ -114,4 +114,20 @@ agentGit({ guard: { checks: { i18n: { sourceLanguages: ['zh', 'en'] } } } })
 
 详见 [Guard 指南](https://webkubor.github.io/vite-plugin-agent-eyes/guide/guard)。
 
+### 真实浏览器 UI 视觉门禁（0.20.0+）
+
+纯代码层 `designTokens` 拦不住「变量存在但渲染成同色块 / 悬停隐形字 / 按钮回退原生灰 / 边框挤压裁切」。`agent-eyes visual-gate` 采用双驱动（`--driver auto`：本机已装 [`lite-browser`](https://github.com/webkubor/lite-browser) 时优先复用并支持 `--profile` 复用已登录会话；云端 Linux CI 自动回退直连 CDP，全程不强依赖 Playwright），在明暗双主题与真实鼠标悬停态下做渲染级硬拦截，并可选串联本机 `mlx-vlm-kit`（`vlm ui-review`）做第二道离线审图复核：
+
+```bash
+npx agent-eyes visual-gate \
+  --start-cmd "pnpm preview --port 4173" \
+  --url http://127.0.0.1:4173 \
+  --routes /,/settings \
+  --themes dark,light \
+  --out-dir artifacts/ui-gate \
+  --vlm auto
+```
+
+GitHub / GitLab 多项目复用见 [`webkubor/app-ci`](https://github.com/webkubor/app-ci) 的 `ui-visual-gate.yml` 模板。
+
 MIT · [Issues](https://github.com/webkubor/vite-plugin-agent-eyes/issues)

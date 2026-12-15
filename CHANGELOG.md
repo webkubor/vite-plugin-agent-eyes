@@ -4,6 +4,13 @@
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-15
+
+### Added
+- 新增真实浏览器 UI 视觉门禁 CLI（`agent-eyes visual-gate`）与编程导出（`vite-plugin-agent-eyes/visual-gate`）：双驱动架构（`--driver auto|lite-browser|cdp`，默认 `auto`：本机检测到 `lite-browser` 优先复用之并支持 `--profile` 登录态复用，云端无 `lite-browser` 自动回退直连 Chromium CDP），全程无需安装 Playwright。支持明暗双主题、登录态 Cookie、真实鼠标悬停实测（`Input.dispatchMouseEvent`）与 `--start-cmd` 托管预览服务。
+- 第一道确定性渲染门禁覆盖：按父级透明度合成后的真实 WCAG 对比度（默认 ≥ 3.0，捕获默认态与悬停态同色块/隐形字）、边框按钮内边距与文字水平裁切、单行异常高按钮、页面水平溢出、破损图片、深色页回退浏览器原生灰底黑字按钮，以及可选中性导航高饱和信号色泄漏（`--nav-selector`）与单行卡片头折行（`--header-selector`）。不通过自动保存失败截图与 `visual-gate-report.json`。
+- 第二道可选本地视觉复核（`--vlm off|auto|required`）：自动调用 `mlx-vlm-kit`（`vlm ui-review --fail-on-issues --json`）对截图做离线整体排版/遮挡复核；云端无 `vlm` 环境用 `--vlm auto` 自动跳过并保留第一道硬拦截。
+
 ## [0.19.0] - 2026-12-09
 
 ### Added
