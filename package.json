@@ -1,6 +1,6 @@
 {
   "name": "vite-plugin-agent-eyes",
-  "version": "0.19.0",
+  "version": "0.20.0",
   "description": "给 AI agent 的自愈遥测层：结构化运行时日志（API/错误/交互/代理 header）+ 本地 cookie 修复 + 登录态画像 + 提交前风险门禁。Agent-readable runtime telemetry, interaction traces, auth profile hints, and pre-commit guard for Vite dev.",
   "type": "module",
   "license": "MIT",
@@ -24,6 +24,9 @@
     "guard",
     "webhook"
   ],
+  "bin": {
+    "agent-eyes": "./dist/cli.js"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
@@ -32,6 +35,10 @@
     "./client": {
       "types": "./dist/client.d.ts",
       "import": "./dist/client.js"
+    },
+    "./visual-gate": {
+      "types": "./dist/visual-gate.d.ts",
+      "import": "./dist/visual-gate.js"
     }
   },
   "files": [
@@ -44,11 +51,11 @@
     "SKILL.md"
   ],
   "scripts": {
-    "build": "tsup src/index.ts src/client.ts --format esm --clean && tsc --emitDeclarationOnly --declaration --rootDir src --outDir dist",
+    "build": "tsup src/index.ts src/client.ts src/visual-gate.ts src/cli.ts --format esm --clean && tsc --emitDeclarationOnly --declaration --rootDir src --outDir dist",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.test.json",
     "test": "vitest run",
     "compat": "npm run typecheck && npm test && npm run build",
-    "build:tmp": "tsup src/index.ts src/client.ts --format esm --clean --out-dir .tmp/vite-plugin-agent-eyes-build",
+    "build:tmp": "tsup src/index.ts src/client.ts src/visual-gate.ts src/cli.ts --format esm --clean --out-dir .tmp/vite-plugin-agent-eyes-build",
     "prepublishOnly": "npm run build && node scripts/prepublish-gate.mjs && node scripts/readme-gate.mjs && node scripts/version-sync-gate.mjs"
   },
   "peerDependencies": {

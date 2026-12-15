@@ -93,3 +93,19 @@ For exceptions use `designTokens: { level: 'warn', tokenFiles: ['**/tokens.*', '
 ## i18n guard (0.19.0+)
 
 `i18n` blocks by default when a commit touches locale files: every key newly added to a source language (default `en`; set `sourceLanguages: ['zh', 'en']`) must exist in every supported language, and placeholders (`{{x}}` / `{x}`) must match the source. Invalid locale JSON is blocked. Only new keys are checked, so existing gaps never block. The locale directory and language list are detected automatically. See the [Guard guide](https://webkubor.github.io/vite-plugin-agent-eyes/guide/guard).
+
+## Real-browser UI visual gate (0.20.0+)
+
+Code-only token checks cannot catch rendered regressions such as same-color-on-same-color blocks, hover-state invisible text, unstyled dark-mode fallback buttons, or cramped/clipped buttons. `agent-eyes visual-gate` uses a dual driver (`--driver auto`: prefers local [`lite-browser`](https://github.com/webkubor/lite-browser) with optional `--profile` login reuse when installed, and falls back to direct headless Chromium CDP in cloud CI — no Playwright install required) across light/dark themes and real mouse hover states, saving screenshots and JSON reports on failure, with an optional second-pass offline review via `mlx-vlm-kit` (`--vlm auto|required`):
+
+```bash
+npx agent-eyes visual-gate \
+  --start-cmd "pnpm preview --port 4173" \
+  --url http://127.0.0.1:4173 \
+  --routes /,/settings \
+  --themes dark,light \
+  --out-dir artifacts/ui-gate \
+  --vlm auto
+```
+
+For multi-repo CI reuse, see `ui-visual-gate.yml` in [`webkubor/app-ci`](https://github.com/webkubor/app-ci).
