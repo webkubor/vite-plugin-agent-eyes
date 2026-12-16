@@ -5,7 +5,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { parseVisualGateArgs } from '../src/cli'
 import { formatVisualGateReport } from '../src/visual-gate-audit'
-import { findBrowserExecutable, findLiteBrowserExecutable, runVisualGate, runVlmUiReview } from '../src/visual-gate'
+import { findBrowserExecutable, findLiteBrowserExecutable, resolveVlmProvider, runVisualGate, runVlmBatchReview, runVlmUiReview } from '../src/visual-gate'
 
 describe('visual-gate CLI argument parsing', () => {
   it('parses common flags, themes, cookies, and vlm modes', () => {
@@ -21,6 +21,8 @@ describe('visual-gate CLI argument parsing', () => {
       '--max-nav-sat', '0.25',
       '--header-selector', '.card-head',
       '--vlm', 'auto',
+      '--vlm-provider', 'gemini',
+      '--vlm-model', 'gemini-2.5-flash',
       '--driver', 'lite-browser',
       '--profile', 'work',
       '--json',
@@ -36,6 +38,9 @@ describe('visual-gate CLI argument parsing', () => {
     expect(parsed.maxNavSaturation).toBe(0.25)
     expect(parsed.headerSelector).toBe('.card-head')
     expect(parsed.vlm).toBe('auto')
+    expect(parsed.vlmProvider).toBe('gemini')
+    expect(parsed.vlmModel).toBe('gemini-2.5-flash')
+    expect(parsed.vlmFast).toBe(true)
     expect(parsed.driver).toBe('lite-browser')
     expect(parsed.profile).toBe('work')
     expect(parsed.json).toBe(true)
@@ -53,10 +58,10 @@ describe('runVlmUiReview', () => {
     const offRes = await runVlmUiReview('/tmp/nope.png', { mode: 'off' })
     expect(offRes.status).toBe('skipped')
 
-    const autoRes = await runVlmUiReview('/tmp/nope.png', { mode: 'auto', vlmBin: 'nonexistent-vlm-bin-xyz' })
+    const autoRes = await runVlmUiReview('/tmp/nope.png', { mode: 'auto', provider: 'local', vlmBin: 'nonexistent-vlm-bin-xyz' })
     expect(autoRes.status).toBe('skipped')
 
-    const reqRes = await runVlmUiReview('/tmp/nope.png', { mode: 'required', vlmBin: 'nonexistent-vlm-bin-xyz' })
+    const reqRes = await runVlmUiReview('/tmp/nope.png', { mode: 'required', provider: 'local', vlmBin: 'nonexistent-vlm-bin-xyz' })
     expect(reqRes.status).toBe('failed')
     expect(reqRes.findings.length).toBeGreaterThan(0)
   })
@@ -75,13 +80,102 @@ describe('runVlmUiReview', () => {
       const failBin = path.join(dir, 'vlm-fail')
       await writeFile(failBin, '#!/bin/sh\necho \'{"ok":false,"findings":["按钮遮挡文字"]}\'\nexit 1\n')
       await chmod(failBin, 0o755)
-      const fail = await runVlmUiReview('/tmp/shot.png', { mode: 'required', vlmBin: failBin })
+      const fail = await runVlmUiReview('/tmp/shot.png', { mode: 'required', provider: 'local', vlmBin: failBin })
       expect(fail.status).toBe('failed')
       expect(fail.findings).toEqual(['按钮遮挡文字'])
+
+      // Single-process batch review passes both images together with --fast
+      const batchBin = path.join(dir, 'vlm-batch')
+      await writeFile(
+        batchBin,
+        `#!/bin/sh
+echo '{"ok":true,"status":"PASS","results":[{"status":"PASS","findings":[]},{"status":"ISSUES_FOUND","findings":[{"issue":"标题被截断"}]}]}'
+exit 1
+`,
+      )
+      await chmod(batchBin, 0o755)
+      const batch = await runVlmBatchReview(
+        [{ screenshotPath: '/tmp/a.png' }, { screenshotPath: '/tmp/b.png' }],
+        { mode: 'required', provider: 'local', vlmBin: batchBin, vlmFast: true },
+      )
+      expect(batch).toHaveLength(2)
+      expect(batch[0].status).toBe('passed')
+      expect(batch[1].status).toBe('failed')
+      expect(batch[1].findings).toEqual(['标题被截断'])
     } finally {
       await rm(dir, { recursive: true, force: true })
     }
-  })
+  }, 15_000)
+
+  it('supports concurrent Gemini Flash and OpenAI-compatible vision providers via HTTP', async () => {
+    const dir = await mkdtemp(path.join(os.tmpdir(), 'agent-eyes-cloud-vlm-'))
+    const shotA = path.join(dir, 'a.png')
+    const shotB = path.join(dir, 'b.png')
+    await writeFile(shotA, Buffer.from('fake-png-a'))
+    await writeFile(shotB, Buffer.from('fake-png-b'))
+
+    let reqCount = 0
+    const server = http.createServer((req, res) => {
+      reqCount++
+      const chunks: Buffer[] = []
+      req.on('data', (c: Buffer) => chunks.push(c))
+      req.on('end', () => {
+        const body = Buffer.concat(chunks).toString('utf8')
+        res.setHeader('Content-Type', 'application/json')
+        if (req.url?.includes(':generateContent')) {
+          const isBad = body.includes('bad-page')
+          res.end(JSON.stringify({
+            candidates: [{
+              content: {
+                parts: [{ text: JSON.stringify(isBad ? { status: 'ISSUES_FOUND', findings: [{ issue: '按钮文字溢出' }] } : { status: 'PASS', findings: [] }) }],
+              },
+            }],
+          }))
+          return
+        }
+        if (req.url?.endsWith('/chat/completions')) {
+          res.end(JSON.stringify({
+            choices: [{ message: { content: JSON.stringify({ status: 'PASS', findings: [] }) } }],
+          }))
+          return
+        }
+        res.statusCode = 404
+        res.end('{}')
+      })
+    })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
+    const addr = server.address()
+    const port = typeof addr === 'object' && addr ? addr.port : 0
+
+    try {
+      expect(resolveVlmProvider({ mode: 'required', provider: 'auto', apiKey: 'test-key' })).toBe('gemini')
+      expect(resolveVlmProvider({ mode: 'required', provider: 'auto', apiKey: 'test-key', baseUrl: `http://127.0.0.1:${port}` })).toBe('openai')
+      expect(resolveVlmProvider({ mode: 'required', provider: 'auto', vlmBin: '/usr/local/bin/vlm' })).toBe('local')
+
+      const gemResults = await runVlmBatchReview(
+        [
+          { screenshotPath: shotA, context: 'good-page' },
+          { screenshotPath: shotB, context: 'bad-page' },
+        ],
+        { mode: 'required', provider: 'gemini', apiKey: 'fake-gem-key', baseUrl: `http://127.0.0.1:${port}`, model: 'gemini-2.5-flash', timeoutMs: 10_000 },
+      )
+      expect(gemResults[0].status, JSON.stringify(gemResults[0])).toBe('passed')
+      expect(gemResults[0].provider).toBe('gemini')
+      expect(gemResults[1].status).toBe('failed')
+      expect(gemResults[1].findings).toEqual(['按钮文字溢出'])
+
+      const oaiResults = await runVlmBatchReview(
+        [{ screenshotPath: shotA }],
+        { mode: 'required', provider: 'openai', apiKey: 'fake-oai-key', baseUrl: `http://127.0.0.1:${port}/v1`, model: 'qwen-vl-flash', timeoutMs: 10_000 },
+      )
+      expect(oaiResults[0].status, JSON.stringify(oaiResults[0])).toBe('passed')
+      expect(oaiResults[0].provider).toBe('openai')
+      expect(reqCount).toBe(3)
+    } finally {
+      server.close()
+      await rm(dir, { recursive: true, force: true })
+    }
+  }, 15_000)
 })
 
 const GOOD_HTML = `<!doctype html>

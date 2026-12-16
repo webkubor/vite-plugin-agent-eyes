@@ -20,8 +20,10 @@ import {
   type VisualGateReport,
   type VisualGateTheme,
   type VisualGateVlmMode,
-  type VisualGateVlmResult,
 } from './visual-gate-audit'
+import { parseVlmJson, runVlmBatchReview, runVlmUiReview } from './visual-gate-vlm'
+
+export { runVlmBatchReview, runVlmUiReview, resolveVlmProvider } from './visual-gate-vlm'
 
 const execFileAsync = promisify(execFile)
 
@@ -354,107 +356,6 @@ function sanitizeFileSlug(route: string): string {
   return cleaned || 'index'
 }
 
-/** 调用本机 mlx-vlm-kit (`vlm ui-review`) 做第二道离线视觉复核。 */
-export async function runVlmUiReview(
-  screenshotPath: string,
-  options: {
-    mode: VisualGateVlmMode
-    vlmBin?: string
-    context?: string
-    criteria?: string
-    zoom?: number
-    timeoutMs?: number
-  },
-): Promise<VisualGateVlmResult> {
-  if (options.mode === 'off') {
-    return { status: 'skipped', reason: 'vlm=off', findings: [] }
-  }
-  const bin = options.vlmBin || 'vlm'
-  const zoom = options.zoom ?? 0
-  const args = ['ui-review', screenshotPath, '--fail-on-issues', '--json', '--zoom', String(zoom)]
-  if (options.context) args.push('--context', options.context)
-  if (options.criteria) args.push('--criteria', options.criteria)
-  const cmdLabel = [bin, ...args].join(' ')
-
-  try {
-    const { stdout } = await execFileAsync(bin, args, {
-      encoding: 'utf8',
-      timeout: options.timeoutMs ?? 120_000,
-      maxBuffer: 4 * 1024 * 1024,
-    })
-    const parsed = parseVlmJson(stdout)
-    const findings = extractVlmFindings(parsed)
-    return {
-      status: findings.length > 0 ? 'failed' : 'passed',
-      command: cmdLabel,
-      findings,
-      raw: parsed ?? stdout.trim(),
-    }
-  } catch (err: unknown) {
-    const e = err as NodeJS.ErrnoException & { stdout?: string; stderr?: string; code?: string | number }
-    if (e.code === 'ENOENT') {
-      if (options.mode === 'auto') {
-        return { status: 'skipped', command: cmdLabel, reason: `${bin} 未安装，auto 模式跳过离线 VLM 复核`, findings: [] }
-      }
-      return {
-        status: 'failed',
-        command: cmdLabel,
-        reason: `${bin} 未找到（vlm=required）`,
-        findings: [`缺少本地 VLM 命令 "${bin}"（请安装 mlx-vlm-kit 或改用 --vlm=auto）`],
-      }
-    }
-    const rawOut = String(e.stdout || e.stderr || e.message || '').trim()
-    const parsed = parseVlmJson(rawOut)
-    const findings = extractVlmFindings(parsed)
-    return {
-      status: 'failed',
-      command: cmdLabel,
-      reason: e.message || 'vlm ui-review failed',
-      findings: findings.length > 0 ? findings : [rawOut.slice(0, 400) || 'vlm ui-review returned non-zero exit code'],
-      raw: parsed ?? rawOut,
-    }
-  }
-}
-
-function parseVlmJson(text: string): Record<string, unknown> | null {
-  const trimmed = text.trim()
-  if (!trimmed) return null
-  try {
-    return JSON.parse(trimmed) as Record<string, unknown>
-  } catch {
-    const start = trimmed.indexOf('{')
-    const end = trimmed.lastIndexOf('}')
-    if (start >= 0 && end > start) {
-      try {
-        return JSON.parse(trimmed.slice(start, end + 1)) as Record<string, unknown>
-      } catch { return null }
-    }
-    return null
-  }
-}
-
-function extractVlmFindings(parsed: Record<string, unknown> | null): string[] {
-  if (!parsed) return []
-  const list = parsed.findings ?? parsed.issues ?? parsed.problems
-  if (Array.isArray(list)) {
-    return list
-      .map((item) => {
-        if (typeof item === 'string') return item.trim()
-        if (item && typeof item === 'object') {
-          const obj = item as Record<string, unknown>
-          return String(obj.summary ?? obj.issue ?? obj.message ?? obj.description ?? JSON.stringify(obj)).trim()
-        }
-        return ''
-      })
-      .filter(Boolean)
-  }
-  if (parsed.ok === false || parsed.passed === false || parsed.verdict === 'fail') {
-    const msg = String(parsed.summary ?? parsed.reason ?? parsed.verdict ?? 'VLM 判定不通过').trim()
-    return [msg]
-  }
-  return []
-}
-
 /** 运行完整的真实浏览器 UI 视觉门禁。 */
 export async function runVisualGate(options: VisualGateOptions): Promise<VisualGateReport> {
   const baseUrl = options.baseUrl.replace(/\/+$/, '')
@@ -614,26 +515,6 @@ export async function runVisualGate(options: VisualGateOptions): Promise<VisualG
             await writeFile(screenshotPath, Buffer.from(shot.data, 'base64'))
           }
 
-          let vlmResult: VisualGateVlmResult | undefined
-          if (vlmMode !== 'off' && screenshotPath) {
-            vlmResult = await runVlmUiReview(screenshotPath, {
-              mode: vlmMode,
-              vlmBin: options.vlmBin,
-              context: options.vlmContext ?? `路由 ${normalizedRoute}（${theme} 主题）UI 视觉门禁复核`,
-              criteria: options.vlmCriteria,
-              zoom: options.vlmZoom,
-            })
-            if (vlmResult.status === 'failed') {
-              for (const finding of vlmResult.findings) {
-                allIssues.push({
-                  rule: 'vlm-ui-review',
-                  phase: 'vlm',
-                  message: `VLM 视觉复核发现问题: ${finding}`,
-                })
-              }
-            }
-          }
-
           if (scriptHandle?.identifier) {
             await cdp.command('Page.removeScriptToEvaluateOnNewDocument', { identifier: scriptHandle.identifier }).catch(() => {})
           }
@@ -645,7 +526,6 @@ export async function runVisualGate(options: VisualGateOptions): Promise<VisualG
             screenshot: screenshotPath,
             issues: allIssues,
             hoverChecked: hoverTargets.length,
-            vlm: vlmResult,
           })
         } finally {
           cdp.close()
@@ -657,6 +537,47 @@ export async function runVisualGate(options: VisualGateOptions): Promise<VisualG
     }
   } finally {
     await cleanupBrowser()
+  }
+
+  // 第二道 VLM 视觉复核：一次性批量（本地复用模型权重）或并发（云端 Gemini/OpenAI Flash 2–4s）
+  if (vlmMode !== 'off') {
+    const withShots = results
+      .map((page, index) => ({ page, index }))
+      .filter((entry): entry is { page: VisualGatePageResult & { screenshot: string }; index: number } => Boolean(entry.page.screenshot))
+    if (withShots.length > 0) {
+      const vlmResults = await runVlmBatchReview(
+        withShots.map(({ page }) => ({
+          screenshotPath: page.screenshot,
+          context: options.vlmContext ?? `路由 ${page.route}（${page.theme} 主题）UI 视觉门禁复核`,
+        })),
+        {
+          mode: vlmMode,
+          provider: options.vlmProvider,
+          vlmBin: options.vlmBin,
+          vlmFast: options.vlmFast,
+          context: options.vlmContext,
+          criteria: options.vlmCriteria,
+          zoom: options.vlmZoom,
+          apiKey: options.vlmApiKey,
+          baseUrl: options.vlmBaseUrl,
+          model: options.vlmModel,
+        },
+      )
+      for (let i = 0; i < withShots.length; i++) {
+        const page = results[withShots[i].index]
+        const vlmResult = vlmResults[i]
+        page.vlm = vlmResult
+        if (vlmResult?.status === 'failed') {
+          for (const finding of vlmResult.findings) {
+            page.issues.push({
+              rule: 'vlm-ui-review',
+              phase: 'vlm',
+              message: `VLM 视觉复核发现问题: ${finding}`,
+            })
+          }
+        }
+      }
+    }
   }
 
   const totalIssues = results.reduce((sum, r) => sum + r.issues.length, 0)

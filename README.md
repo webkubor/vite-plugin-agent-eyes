@@ -125,7 +125,7 @@ npx agent-eyes visual-gate \
   --routes /,/settings \
   --themes dark,light \
   --out-dir artifacts/ui-gate \
-  --vlm auto
+  --vlm auto --vlm-provider auto   # 有 GEMINI_API_KEY 走 2-4s 并发 Gemini Flash，否则走本机 vlm --fast
 ```
 
 GitHub / GitLab 多项目复用见 [`webkubor/app-ci`](https://github.com/webkubor/app-ci) 的 `ui-visual-gate.yml` 模板。

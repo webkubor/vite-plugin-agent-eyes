@@ -4,6 +4,16 @@
 
 ## [Unreleased]
 
+## [0.21.0] - 2026-12-15
+
+### Added
+- `agent-eyes visual-gate` 第二道视觉复核新增多后端支持（`--vlm-provider auto|local|gemini|openai`、`--vlm-model`、`--vlm-base-url`、`--vlm-api-key`、`--no-vlm-fast`）：
+  - **云端并发 Flash（`gemini` / `openai`）**：零新增依赖直走原生 `fetch` 并发审图（Gemini 默认 `gemini-2.5-flash`，OpenAI 兼容接口支持本地网关 / Qwen-VL-Flash / 火山方舟等），2–4 秒出结果，适合发版前高准度终验。
+  - **本机批量快速模式（`local`）**：将多张截图一次送入单进程 `vlm ui-review ... --fast --zoom 0` 复用已加载模型权重（旧版 `vlm` 不识别 `--fast` 时自动兼容回退），提速 2–3×。
+
+### Fixed
+- `agent-eyes visual-gate --start-cmd` 退出清理时补齐 `SIGTERM` 后 300ms `SIGKILL` 进程组兜底，防止 `npx/pnpm vite preview` 子进程在自托管 CI runner 上残留占用端口。
+
 ## [0.20.0] - 2026-12-15
 
 ### Added

@@ -5,6 +5,7 @@
 
 export type VisualGateTheme = 'dark' | 'light'
 export type VisualGateVlmMode = 'off' | 'auto' | 'required'
+export type VisualGateVlmProvider = 'auto' | 'local' | 'gemini' | 'openai'
 export type VisualGateDriver = 'auto' | 'lite-browser' | 'cdp'
 
 export type VisualGateRule =
@@ -53,6 +54,7 @@ export interface VisualGateAuditConfig {
 
 export interface VisualGateVlmResult {
   status: 'passed' | 'failed' | 'skipped'
+  provider?: 'local' | 'gemini' | 'openai'
   command?: string
   reason?: string
   findings: string[]
@@ -103,6 +105,11 @@ export interface VisualGateOptions {
   outDir?: string
   audit?: Omit<VisualGateAuditConfig, 'mode'>
   vlm?: VisualGateVlmMode
+  vlmProvider?: VisualGateVlmProvider
+  vlmModel?: string
+  vlmBaseUrl?: string
+  vlmApiKey?: string
+  vlmFast?: boolean
   vlmBin?: string
   vlmContext?: string
   vlmCriteria?: string
@@ -426,7 +433,7 @@ export function formatVisualGateReport(report: VisualGateReport): string {
   lines.push(`[agent-eyes:visual-gate] ${status} (${report.totalIssues} issue${report.totalIssues === 1 ? '' : 's'}) · driver=${report.driver} · ${report.baseUrl} · ${report.viewport.width}x${report.viewport.height}`)
   for (const page of report.results) {
     const pageMark = page.issues.length === 0 ? '✓' : '✖'
-    const vlmTag = page.vlm ? ` · vlm=${page.vlm.status}` : ''
+    const vlmTag = page.vlm ? ` · vlm=${page.vlm.status}${page.vlm.provider ? `(${page.vlm.provider})` : ''}` : ''
     lines.push(`  ${pageMark} [${page.theme}] ${page.route} (hover=${page.hoverChecked}${vlmTag})${page.screenshot ? ` → ${page.screenshot}` : ''}`)
     for (const issue of page.issues) {
       lines.push(`      - [${issue.rule}/${issue.phase}] ${issue.message}`)
