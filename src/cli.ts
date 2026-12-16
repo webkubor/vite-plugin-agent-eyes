@@ -11,7 +11,14 @@ import http from 'node:http'
 import https from 'node:https'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { formatVisualGateReport, type VisualGateCookie, type VisualGateDriver, type VisualGateTheme, type VisualGateVlmMode } from './visual-gate-audit'
+import {
+  formatVisualGateReport,
+  type VisualGateCookie,
+  type VisualGateDriver,
+  type VisualGateTheme,
+  type VisualGateVlmMode,
+  type VisualGateVlmProvider,
+} from './visual-gate-audit'
 import { runVisualGate } from './visual-gate'
 
 interface ParsedCli {
@@ -33,6 +40,11 @@ interface ParsedCli {
   minContrast: number
   outDir?: string
   vlm: VisualGateVlmMode
+  vlmProvider: VisualGateVlmProvider
+  vlmModel?: string
+  vlmBaseUrl?: string
+  vlmApiKey?: string
+  vlmFast: boolean
   vlmBin?: string
   vlmContext?: string
   vlmCriteria?: string
@@ -71,10 +83,15 @@ function printHelp(): void {
   --header-selector <sel>     启用单行卡片头折行检查
   --min-contrast <num>        最低 WCAG 对比度阈值（默认 3.0）
   --out-dir <dir>             保存截图与 visual-gate-report.json 的目录
-  --vlm [off|auto|required]   第二道本地 mlx-vlm-kit (vlm ui-review) 视觉复核（默认 off）
-  --vlm-context <text>        传给 vlm ui-review 的页面背景说明
-  --vlm-criteria <text>       传给 vlm ui-review 的验收标准
-  --vlm-zoom <num>            传给 vlm ui-review 的放大倍数（默认 0，整图单次快速复核）
+  --vlm [off|auto|required]   第二道视觉复核开关（默认 off）
+  --vlm-provider <mode>       VLM 后端：auto | local | gemini | openai（默认 auto：有云端 Key 走并发 Flash，否则走本机 vlm --fast）
+  --vlm-model <model>         云端视觉模型名（gemini 默认 gemini-2.5-flash；openai 默认 gpt-4o-mini）
+  --vlm-base-url <url>        自定义云端多模态接口地址（兼容本地网关 / Qwen-VL / 方舟等）
+  --vlm-api-key <key>         云端 API Key（建议改用环境变量 GEMINI_API_KEY / VLM_API_KEY）
+  --no-vlm-fast               关闭本机 vlm --fast 单轮模式（改跑完整 3 轮复核）
+  --vlm-context <text>        传给视觉复核的页面背景说明
+  --vlm-criteria <text>       传给视觉复核的验收标准
+  --vlm-zoom <num>            传给本机 vlm ui-review 的放大倍数（默认 0，整图快速复核）
   --driver <auto|lite-browser|cdp>  浏览器驱动（默认 auto：本机有 lite-browser 优先用之，云端回退直连 CDP）
   --profile <name>            lite-browser 持久化 profile 名（复用已登录会话，默认临时会话）
   --lite-browser-bin <path>   显式指定 lite-browser 路径（或设 LITE_BROWSER_BIN）
@@ -98,6 +115,8 @@ export function parseVisualGateArgs(argv: string[]): ParsedCli {
     autoHover: true,
     minContrast: 3.0,
     vlm: 'off',
+    vlmProvider: 'auto',
+    vlmFast: true,
     driver: 'auto',
     startTimeoutSec: 45,
     json: false,
@@ -179,6 +198,18 @@ export function parseVisualGateArgs(argv: string[]): ParsedCli {
       result.vlm = mode
       continue
     }
+    if (arg === '--vlm-provider') {
+      const p = nextVal(arg)
+      if (p !== 'auto' && p !== 'local' && p !== 'gemini' && p !== 'openai') {
+        throw new Error(`无效 --vlm-provider "${p}"，可选 auto | local | gemini | openai`)
+      }
+      result.vlmProvider = p
+      continue
+    }
+    if (arg === '--vlm-model') { result.vlmModel = nextVal(arg); continue }
+    if (arg === '--vlm-base-url') { result.vlmBaseUrl = nextVal(arg); continue }
+    if (arg === '--vlm-api-key') { result.vlmApiKey = nextVal(arg); continue }
+    if (arg === '--no-vlm-fast') { result.vlmFast = false; continue }
     if (arg === '--vlm-bin') { result.vlmBin = nextVal(arg); continue }
     if (arg === '--vlm-context') { result.vlmContext = nextVal(arg); continue }
     if (arg === '--vlm-criteria') { result.vlmCriteria = nextVal(arg); continue }
@@ -227,11 +258,17 @@ async function waitForReadyUrl(url: string, timeoutSec: number, child: ChildProc
   throw new Error(`等待服务就绪超时 (${timeoutSec}s): ${url}`)
 }
 
-function killServerGroup(child: ChildProcess | null): void {
+async function killServerGroup(child: ChildProcess | null): Promise<void> {
   if (!child || child.pid === undefined) return
+  const pid = child.pid
   try {
-    if (process.platform !== 'win32') process.kill(-child.pid, 'SIGTERM')
+    if (process.platform !== 'win32') process.kill(-pid, 'SIGTERM')
     else child.kill('SIGTERM')
+  } catch { /* ignore */ }
+  await new Promise((r) => setTimeout(r, 300))
+  try {
+    if (process.platform !== 'win32') process.kill(-pid, 'SIGKILL')
+    else child.kill('SIGKILL')
   } catch { /* ignore */ }
 }
 
@@ -289,6 +326,11 @@ async function main(): Promise<void> {
         singleRowHeaderSelector: parsed.headerSelector,
       },
       vlm: parsed.vlm,
+      vlmProvider: parsed.vlmProvider,
+      vlmModel: parsed.vlmModel,
+      vlmBaseUrl: parsed.vlmBaseUrl,
+      vlmApiKey: parsed.vlmApiKey,
+      vlmFast: parsed.vlmFast,
       vlmBin: parsed.vlmBin,
       vlmContext: parsed.vlmContext,
       vlmCriteria: parsed.vlmCriteria,
@@ -304,12 +346,12 @@ async function main(): Promise<void> {
     } else {
       console.log(formatVisualGateReport(report))
     }
+    await killServerGroup(serverProc)
     process.exit(report.ok ? 0 : 1)
   } catch (err) {
     console.error(`[agent-eyes:visual-gate] 执行失败: ${(err as Error).message}`)
+    await killServerGroup(serverProc)
     process.exit(2)
-  } finally {
-    killServerGroup(serverProc)
   }
 }
 

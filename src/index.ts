@@ -73,9 +73,17 @@ export {
   type VisualGateRule,
   type VisualGateTheme,
   type VisualGateVlmMode,
+  type VisualGateVlmProvider,
   type VisualGateVlmResult,
 } from './visual-gate-audit'
-export { findBrowserExecutable, findLiteBrowserExecutable, runVisualGate, runVlmUiReview } from './visual-gate'
+export {
+  findBrowserExecutable,
+  findLiteBrowserExecutable,
+  resolveVlmProvider,
+  runVisualGate,
+  runVlmBatchReview,
+  runVlmUiReview,
+} from './visual-gate'
 export { inspectCrawler } from './crawler'
 export type { CrawlerInspection, CrawlerInspectionOptions, CrawlerFile } from './crawler'
 export { inspectEngineering } from './engineering'

@@ -105,7 +105,7 @@ npx agent-eyes visual-gate \
   --routes /,/settings \
   --themes dark,light \
   --out-dir artifacts/ui-gate \
-  --vlm auto
+  --vlm auto --vlm-provider auto   # uses concurrent Gemini Flash when GEMINI_API_KEY is set, or local vlm --fast
 ```
 
 For multi-repo CI reuse, see `ui-visual-gate.yml` in [`webkubor/app-ci`](https://github.com/webkubor/app-ci).
