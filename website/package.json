@@ -14,5 +14,10 @@
   },
   "dependencies": {
     "playwright-chromium": "^1.61.1"
+  },
+  "overrides": {
+    "vitepress": {
+      "vite": "^6.4.6"
+    }
   }
 }
