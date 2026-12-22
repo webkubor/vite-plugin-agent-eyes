@@ -4,6 +4,12 @@
 
 ## [Unreleased]
 
+## [0.22.0] - 2026-12-22
+
+### Added
+- Agent Eyes 面板可以隐藏、恢复和移动悬浮入口。同一项目、同一浏览器来源的页面自动同步，无需改业务页面。
+- Vite 配置支持 `visual.launcher`、`visual.position` 和 `visual.offset`。关闭悬浮入口后可直接访问 `/__agent-eyes`，原有 `visual: false` 仍关闭整个面板。
+
 ## [0.21.0] - 2026-12-15
 
 ### Added

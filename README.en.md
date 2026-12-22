@@ -68,6 +68,8 @@ A login request succeeds, then the next call returns 401. Browser `fetch` cannot
 
 [Visual panel and screenshots](https://webkubor.github.io/vite-plugin-agent-eyes/guide/visual) · [Reading the logs](https://webkubor.github.io/vite-plugin-agent-eyes/guide/logs) · [Environment and engineering checks](https://webkubor.github.io/vite-plugin-agent-eyes/api/agent-project-guide) · [Pre-commit guard](https://webkubor.github.io/vite-plugin-agent-eyes/guide/guard) · [Full API](https://webkubor.github.io/vite-plugin-agent-eyes/api/agent-eyes)
 
+Show, hide or move the floating launcher in the Agent Eyes panel. Reopen `/__agent-eyes` to restore it. Set project defaults with `visual.position` and `visual.offset`, or disable injection with `visual.launcher: false`.
+
 Screenshots require one uniquely matching CDP page for the current project and route. Finding robots or a sitemap locally does not prove they are publicly reachable or indexed. Logs, panel, and screenshots are dev-only; the version stamp also applies to builds. [Installation notes and switches](https://webkubor.github.io/vite-plugin-agent-eyes/guide/install).
 
 Leave the detailed debugging to [AGENT_GUIDE.md](./AGENT_GUIDE.md) and the generated `log/README.md`. To teach an agent to discover the tool on its own, use [AGENT_BOOTSTRAP.md](./AGENT_BOOTSTRAP.md).
