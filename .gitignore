@@ -12,6 +12,7 @@ log/
 *.log
 *.local.json
 pnpm-lock.yaml
+!/pnpm-lock.yaml
 package-lock.json
 .worktrees/
 .tmp/
