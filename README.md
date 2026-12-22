@@ -90,6 +90,8 @@ agentGit({
 
 [可视化面板与截图](https://webkubor.github.io/vite-plugin-agent-eyes/guide/visual) · [日志怎么看](https://webkubor.github.io/vite-plugin-agent-eyes/guide/logs) · [环境与工程体检](https://webkubor.github.io/vite-plugin-agent-eyes/api/agent-project-guide) · [提交前 Guard](https://webkubor.github.io/vite-plugin-agent-eyes/guide/guard) · [完整 API](https://webkubor.github.io/vite-plugin-agent-eyes/api/agent-eyes)
 
+在 Agent Eyes 面板里切换悬浮入口的显示和位置。隐藏后访问 `/__agent-eyes` 可以恢复。项目可用 `visual.position` 和 `visual.offset` 设默认位置，或用 `visual.launcher: false` 只关闭入口。
+
 截图仅在找到**唯一匹配当前项目与路由**的 CDP 页面时生成；检测到 robots / sitemap 也不代表线上可访问或已收录。运行时日志、面板和截图只在 dev 生效；版本戳记也参与构建。详细条件与关闭选项见[文档](https://webkubor.github.io/vite-plugin-agent-eyes/guide/install)。
 
 复杂排障留给 [AGENT_GUIDE.md](./AGENT_GUIDE.md) 和自动生成的 `log/README.md`；如果需要让 agent 主动发现插件，读 [AGENT_BOOTSTRAP.md](./AGENT_BOOTSTRAP.md)。

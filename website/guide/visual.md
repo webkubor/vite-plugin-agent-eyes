@@ -35,9 +35,28 @@ POST /__agent-eyes/capture?page=<encoded origin+pathname>
 GET  /__agent-eyes/image/<PNG filename>
 ```
 
-只接受本项目主机地址。capture 返回 PNG 文件名，失败时返回原因。使用页面右下角入口可自动传当前路由。Vue/React 的 history 路由按 pathname 匹配；hash 路由当前仅标记 pathname，不区分 fragment 子路由。
+只接受本项目主机地址。capture 返回 PNG 文件名，失败时返回原因。使用页面悬浮入口可自动传当前路由。Vue/React 的 history 路由按 pathname 匹配；hash 路由当前仅标记 pathname，不区分 fragment 子路由。
+
+## 悬浮入口
+
+点击 Agent Eyes，在插件面板顶部设置显示开关和四角位置。修改后，同一浏览器、同一来源下的当前项目页面会立即更新。隐藏后可以直接访问开发服务的 `/__agent-eyes` 重新开启。点击“恢复项目默认”会清除当前浏览器保存的选择。
+
+在 Vite 配置中设置团队默认值，不需要在应用里写组件。
+
+```ts
+agentEyes({
+  visual: {
+    position: 'bottom-left',
+    offset: { left: 16, bottom: 24 },
+  },
+})
+```
+
+`position` 可选 `top-left`、`top-right`、`bottom-left` 和 `bottom-right`，默认右下角。`offset` 可分别设置 `top`、`right`、`bottom` 和 `left`，单位为像素，每边默认 14。浏览器中选择的位置优先于项目默认位置。
 
 ## 配置关闭
+
+只想保留面板时，配置 `agentEyes({ visual: { launcher: false } })`。此时项目页面不注入入口，插件面板仍可通过地址访问。
 
 ```ts
 agentEyes({

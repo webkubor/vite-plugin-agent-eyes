@@ -5,7 +5,9 @@ import type { Plugin } from 'vite'
 import { inspectCrawler } from './crawler'
 import { captureScreenshot, inspectBrowserCapability } from './cdp'
 
-export interface AgentVisualOptions {
+import { launcherConfig, launcherScript, launcherSettings, type LauncherOptions } from './visual-launcher'
+
+export interface AgentVisualOptions extends LauncherOptions {
   enabled?: boolean
   logDir?: string
   /** 关闭截图时面板只展示状态。 */
@@ -23,15 +25,8 @@ export function agentVisual(options: AgentVisualOptions = {}): Plugin {
     name: 'vite-plugin-agent-eyes-visual',
     apply: 'serve',
     transformIndexHtml() {
-      if (options.enabled === false) return []
-      // 新窗口打开仪表盘，URL 只带 origin + pathname，无 query/hash。
-      return [{ tag: 'script', attrs: { type: 'module' }, injectTo: 'body', children: `
-const link=document.createElement('a');link.textContent='◉ Agent Eyes';
- link.href=${JSON.stringify(PANEL)}+'?page='+encodeURIComponent(location.origin+location.pathname);
- link.target='_blank';link.rel='noopener';link.title='爬虫配置 · 当前路由截图';
- link.style.cssText='position:fixed;bottom:14px;right:14px;z-index:2147483646;padding:9px 14px;background:#0f172a;color:#a5f3fc;border:1px solid #0e7490;border-radius:20px;font:12px system-ui;text-decoration:none;box-shadow:0 4px 16px #0003';
- link.addEventListener('click',()=>{link.href=${JSON.stringify(PANEL)}+'?page='+encodeURIComponent(location.origin+location.pathname)});
- document.body.appendChild(link);` }]
+      if (options.enabled === false || options.launcher === false) return []
+      return [{ tag: 'script', attrs: { type: 'module' }, injectTo: 'body', children: launcherScript(launcherConfig(root, options)) }]
     },
     configureServer(server) {
       if (options.enabled === false) return
@@ -63,7 +58,7 @@ const link=document.createElement('a');link.textContent='◉ Agent Eyes';
         } catch { /* UI 会要求从页面入口打开。 */ }
         if (url.pathname === `${PANEL}/status` && req.method === 'GET') {
           const crawler = inspectCrawler(root, { publicDir: server.config.publicDir })
-          const browser = pageUrl ? await inspectBrowserCapability(pageUrl) : { available: false, engine: 'unknown' as const, reason: '请从项目页面右下角打开面板', matchingPage: false }
+          const browser = pageUrl ? await inspectBrowserCapability(pageUrl) : { available: false, engine: 'unknown' as const, reason: '请从项目页面打开面板', matchingPage: false }
           let snapshots: unknown = []
           try { snapshots = JSON.parse(fs.readFileSync(path.join(snapshotDir(), 'index.json'), 'utf8')) } catch { /* 尚无截图 */ }
           return json(200, { project: path.basename(root), mode: server.config.mode, route: pageUrl ? new URL(pageUrl).pathname : null, crawler, browser, screenshotsEnabled: options.screenshots !== false, snapshots })
@@ -88,7 +83,7 @@ const link=document.createElement('a');link.textContent='◉ Agent Eyes';
         }
         if (url.pathname !== PANEL || req.method !== 'GET') return json(404, { error: 'Not found' })
         res.setHeader('Content-Type', 'text/html; charset=utf-8')
-        res.end(panelHtml(path.basename(root), pageUrl))
+        res.end(panelHtml(path.basename(root), launcherSettings(launcherConfig(root, options)), pageUrl))
       })
     },
   }
@@ -112,7 +107,7 @@ const link=document.createElement('a');link.textContent='◉ Agent Eyes';
  * 同源校验与文件路径保护不变；服务端日志脱敏不受影响。
  * 所有外部数据一律 textContent 注入，不拼 HTML 字符串。
  */
-function panelHtml(project: string, pageUrl?: string): string {
+function panelHtml(project: string, settings: string, pageUrl?: string): string {
   return `<!doctype html><html lang="zh-CN"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Agent Eyes · ${escapeHtml(project)}</title>
 <style>
 :root{--bg:#0b1220;--surface:#111c30;--surface-2:#0b1526;--line:#24334b;--text:#e2e8f0;--muted:#94a3b8;--accent:#67e8f9;--ok:#4ade80;--warn:#fbbf24;--bad:#f87171}
@@ -165,11 +160,21 @@ pre{margin:0;padding:13px;border-top:1px solid var(--line);white-space:pre-wrap;
 .empty{color:var(--muted);font-size:13px;padding:18px;text-align:center;border:1px dashed var(--line);border-radius:11px}
 .notice{border-left:3px solid var(--warn);background:#3b260633;padding:10px 13px;border-radius:0 8px 8px 0;font-size:13px;color:#fde68a;margin-top:12px}
 @media (max-width:520px){main{padding:20px 16px 48px}h1{font-size:21px}.sec-head{flex-direction:column;align-items:flex-start;gap:8px}}
+.launcher,.launcher label{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.launcher{gap:16px 24px;font-size:14px}
+.launcher input{appearance:none;width:38px;height:22px;margin:0;border-radius:20px;background:#475569;cursor:pointer}
+.launcher input:checked{background:#0891b2}
+.launcher input::after{content:'';display:block;width:16px;height:16px;margin:3px;border-radius:50%;background:white}
+.launcher input:checked::after{transform:translateX(16px)}
+.launcher select,.launcher button{background:var(--surface-2);border:1px solid var(--line);color:var(--text);border-radius:8px;font:inherit;padding:6px 10px;cursor:pointer}
+.launcher button{color:var(--accent);margin-left:auto}
+.launcher button:hover:not(:disabled){background:var(--line)}
 </style>
 <main>
 <p class="eyebrow">Local development · Agent Eyes</p>
 <header><h1>${escapeHtml(project)}</h1></header>
 <p class="sub" id="route">正在读取项目状态…</p>
+${settings}
 
 <section>
   <div class="sec-head"><h2>浏览器与截图能力</h2><span class="badge idle" id="browserBadge"><span class="dot"></span>检测中</span></div>
@@ -207,8 +212,8 @@ const kv=(card,label,value)=>{const row=document.createElement('div');row.classN
 const BROWSER_WHY={
   'CDP unavailable':['浏览器没有开放调试端口，无法截图','用带调试端口启动浏览器后重试（如 --remote-debugging-port）'],
   'No unique matching CDP page with websocket':['没找到与当前路由匹配的调试页','确认页面已打开，且浏览器带调试端口；多个同名页时只留当前项目这一个'],
-  'Please open the panel from the project page':['请从项目页面右下角的入口打开面板','面板需要知道要截取哪个路由'],
-  '请从项目页面右下角打开面板':['请从项目页面右下角的入口打开面板','面板需要知道要截取哪个路由']
+  'Please open the panel from the project page':['请从项目页面的悬浮入口打开面板','面板需要知道要截取哪个路由'],
+  '请从项目页面打开面板':['请从项目页面的悬浮入口打开面板','面板需要知道要截取哪个路由']
 };
 const why=(reason)=>{
   const hit=BROWSER_WHY[reason]||BROWSER_WHY[Object.keys(BROWSER_WHY).find(k=>reason&&reason.includes(k))||''];
