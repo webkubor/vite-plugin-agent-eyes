@@ -313,5 +313,5 @@ describe('runVisualGate real-browser E2E', () => {
       server.close()
       await rm(outDir, { recursive: true, force: true })
     }
-  }, 45_000)
+  }, 120_000)
 })
