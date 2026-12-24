@@ -8,7 +8,7 @@
 import { execFile } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import { promisify } from 'node:util'
-import type { VisualGateVlmMode, VisualGateVlmProvider, VisualGateVlmResult } from './visual-gate-audit'
+import type { VisualGateVlmMode, VisualGateVlmProvider, VisualGateVlmResult } from './visual-gate-audit.js'
 
 const execFileAsync = promisify(execFile)
 

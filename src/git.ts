@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { execFileSync, execSync } from 'node:child_process'
-import { createGuardHookScript, type AgentGuardOptions } from './guard'
+import { createGuardHookScript, type AgentGuardOptions } from './guard.js'
 
 /**
  * agentGit —— 让任意 Vite 项目零配置获得「提交前检查 + 提交后 webhook 推送」。

@@ -20,10 +20,10 @@ import {
   type VisualGateReport,
   type VisualGateTheme,
   type VisualGateVlmMode,
-} from './visual-gate-audit'
-import { parseVlmJson, runVlmBatchReview, runVlmUiReview } from './visual-gate-vlm'
+} from './visual-gate-audit.js'
+import { parseVlmJson, runVlmBatchReview, runVlmUiReview } from './visual-gate-vlm.js'
 
-export { runVlmBatchReview, runVlmUiReview, resolveVlmProvider } from './visual-gate-vlm'
+export { runVlmBatchReview, runVlmUiReview, resolveVlmProvider } from './visual-gate-vlm.js'
 
 const execFileAsync = promisify(execFile)
 

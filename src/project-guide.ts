@@ -7,9 +7,9 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import type { Plugin, ResolvedConfig } from 'vite'
-import { inspectInstructions, type InstructionCheckOptions, type InstructionInspection } from './instruction-check'
-import { inspectConfiguration, type ConfigurationInspectionOptions } from './project-diagnostics'
-import { inspectEngineering, type EngineeringInspection, type EngineeringInspectionOptions } from './engineering'
+import { inspectInstructions, type InstructionCheckOptions, type InstructionInspection } from './instruction-check.js'
+import { inspectConfiguration, type ConfigurationInspectionOptions } from './project-diagnostics.js'
+import { inspectEngineering, type EngineeringInspection, type EngineeringInspectionOptions } from './engineering.js'
 
 const CONFIG_FILES = ['vite.config.ts', 'vite.config.js', 'vite.config.mts', 'vite.config.mjs']
 const TS_CONFIG_FILES = ['tsconfig.json', 'jsconfig.json']

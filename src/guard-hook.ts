@@ -4,9 +4,9 @@
  * API：无；生成无 dev server 依赖的自包含 Node ESM Git hook。
  */
 
-import { normalizeGuardConfig } from './guard-core'
-import { runDesignTokenChecks } from './guard-design-tokens'
-import type { AgentGuardOptions } from './guard-types'
+import { normalizeGuardConfig } from './guard-core.js'
+import { runDesignTokenChecks } from './guard-design-tokens.js'
+import type { AgentGuardOptions } from './guard-types.js'
 
 const HOOK_RUNTIME_SOURCE = String.raw`
 import { execFileSync } from 'node:child_process';

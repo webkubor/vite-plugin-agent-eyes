@@ -2,16 +2,16 @@ import type { Plugin, ProxyOptions, ViteDevServer } from 'vite'
 import fs from 'node:fs'
 import path from 'node:path'
 import { execSync } from 'node:child_process'
-import { captureScreenshot } from './cdp'
-import { sanitizeAuthProfile, type AgentAuthProfileInput, type AgentAuthState } from './auth-state'
-import { formatInteractionLine, type InteractionEntry } from './interaction'
-import { agentGit, type AgentGitOptions, type AgentGitWebhook, type CommitInfo } from './git'
-import { syncAgentInstructions } from './agent-docs'
-import { agentVersion, type AgentVersionOptions } from './version'
-import { agentBanner, type AgentBannerOptions } from './banner'
-import { agentVisual, type AgentVisualOptions } from './visual'
-export { syncAgentInstructions, AGENT_DOC_MARKERS } from './agent-docs'
-import { agentSizeWatch, type AgentSizeWatchOptions } from './size-watch'
+import { captureScreenshot } from './cdp.js'
+import { sanitizeAuthProfile, type AgentAuthProfileInput, type AgentAuthState } from './auth-state.js'
+import { formatInteractionLine, type InteractionEntry } from './interaction.js'
+import { agentGit, type AgentGitOptions, type AgentGitWebhook, type CommitInfo } from './git.js'
+import { syncAgentInstructions } from './agent-docs.js'
+import { agentVersion, type AgentVersionOptions } from './version.js'
+import { agentBanner, type AgentBannerOptions } from './banner.js'
+import { agentVisual, type AgentVisualOptions } from './visual.js'
+export { syncAgentInstructions, AGENT_DOC_MARKERS } from './agent-docs.js'
+import { agentSizeWatch, type AgentSizeWatchOptions } from './size-watch.js'
 import {
   agentProjectGuide,
   aliasMatchesResolved,
@@ -19,7 +19,7 @@ import {
   type AgentProjectGuideOptions,
   type AgentProjectGuideReport,
   type InspectProjectInternalOptions,
-} from './project-guide'
+} from './project-guide.js'
 import {
   agentGuard,
   collectStagedFiles,
@@ -37,28 +37,28 @@ import {
   type GuardReportItem,
   type GuardResult,
   type GuardSeverity,
-} from './guard'
+} from './guard.js'
 
 // git workflow（提交前检查 + 提交后 webhook）—— 独立导出，与遥测职责解耦
 export { agentGit }
 export type { AgentGitOptions, AgentGitWebhook, CommitInfo }
 // 假 .git 壳检测（旧版 agentGit 误装事故的检测/清理入口）
-export { findFakeGitShells, type FakeGitShell } from './git'
+export { findFakeGitShells, type FakeGitShell } from './git.js'
 
 // 构建期版本/tag 戳记（只读，不造 tag）
-export { agentVersion, type AgentVersionOptions } from './version'
+export { agentVersion, type AgentVersionOptions } from './version.js'
 // dev 启动控制台横幅（环境 / 上报 / 代理 / 别名 / 版本 / 技术栈）
-export { agentBanner, collectBannerInfo, renderBanner, textWidth, type AgentBannerOptions, type BannerInfo } from './banner'
+export { agentBanner, collectBannerInfo, renderBanner, textWidth, type AgentBannerOptions, type BannerInfo } from './banner.js'
 
 // dev 期文件行数/体积实时看门狗（CSS 更严，只 warn 不阻断）
 export { agentSizeWatch }
 export type { AgentSizeWatchOptions }
 export { agentProjectGuide, inspectProject, aliasMatchesResolved }
 export type { AgentProjectGuideOptions, AgentProjectGuideReport, InspectProjectInternalOptions }
-export { inspectConfiguration } from './project-diagnostics'
-export type { ConfigurationInspectionOptions, ConfigurationInspection, DiagnosticIssue } from './project-diagnostics'
-export { agentVisual, type AgentVisualOptions } from './visual'
-export { inspectBrowserCapability, captureScreenshot } from './cdp'
+export { inspectConfiguration } from './project-diagnostics.js'
+export type { ConfigurationInspectionOptions, ConfigurationInspection, DiagnosticIssue } from './project-diagnostics.js'
+export { agentVisual, type AgentVisualOptions } from './visual.js'
+export { inspectBrowserCapability, captureScreenshot } from './cdp.js'
 export {
   buildVisualAuditScript,
   buildHoverTargetsScript,
@@ -75,7 +75,7 @@ export {
   type VisualGateVlmMode,
   type VisualGateVlmProvider,
   type VisualGateVlmResult,
-} from './visual-gate-audit'
+} from './visual-gate-audit.js'
 export {
   findBrowserExecutable,
   findLiteBrowserExecutable,
@@ -83,19 +83,19 @@ export {
   runVisualGate,
   runVlmBatchReview,
   runVlmUiReview,
-} from './visual-gate'
-export { inspectCrawler } from './crawler'
-export type { CrawlerInspection, CrawlerInspectionOptions, CrawlerFile } from './crawler'
-export { inspectEngineering } from './engineering'
+} from './visual-gate.js'
+export { inspectCrawler } from './crawler.js'
+export type { CrawlerInspection, CrawlerInspectionOptions, CrawlerFile } from './crawler.js'
+export { inspectEngineering } from './engineering.js'
 export type {
   EngineeringInspection,
   EngineeringInspectionOptions,
   EnvironmentCoverage,
   RequestInspection,
   StateInspection,
-} from './engineering'
-export { inspectInstructions, isInstructionDocument } from './instruction-check'
-export type { InstructionCheckOptions, InstructionInspection, InstructionDocument } from './instruction-check'
+} from './engineering.js'
+export { inspectInstructions, isInstructionDocument } from './instruction-check.js'
+export type { InstructionCheckOptions, InstructionInspection, InstructionDocument } from './instruction-check.js'
 export {
   agentGuard,
   collectStagedFiles,

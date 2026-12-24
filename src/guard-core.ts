@@ -4,8 +4,8 @@
  * API：无；负责配置标准化、staged 文件采集、文本检查、报告写入与渲染。
  */
 
-import { runDesignTokenChecks } from './guard-design-tokens'
-import { runI18nChecks } from './guard-i18n'
+import { runDesignTokenChecks } from './guard-design-tokens.js'
+import { runI18nChecks } from './guard-i18n.js'
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
@@ -41,7 +41,7 @@ import {
   type NormalizedGuardCheck,
   type NormalizedGuardConfig,
   type StagedFile,
-} from './guard-types'
+} from './guard-types.js'
 
 const GIT_DIFF_ARGS = ['diff', '--cached', '--unified=0', '--no-ext-diff']
 
