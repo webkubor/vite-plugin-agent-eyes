@@ -3,7 +3,7 @@ import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
-import { collectStaticAssetProblems, readAssetAllowFile, runAssetLinkChecks, runStaticAssetChecks } from '../src/guard-assets'
+import { agentAssetGuardFromGuard, collectStaticAssetProblems, readAssetAllowFile, runAssetLinkChecks, runStaticAssetChecks } from '../src/guard-assets'
 import { createGuardHookScript, normalizeGuardConfig, runGuard, type NormalizedStaticAssetsCheck, type StagedFile } from '../src/guard'
 
 const created: string[] = []
@@ -202,5 +202,19 @@ describe('staticAssets in runGuard and the generated hook', () => {
     execFileSync('git', ['add', '--', '.'], { cwd: dir })
     expect(runGuard({}, dir).passed).toBe(true)
     expect(commit(dir).status).toBe(0)
+  })
+})
+
+describe('agentAssetGuardFromGuard', () => {
+  it('gives projects that only use agentGit a build-time asset plugin from the same guard options', () => {
+    const plugin = agentAssetGuardFromGuard({ checks: { envParity: { ignoreVars: ['X'] } } })
+    expect(plugin).not.toBeNull()
+    expect(plugin?.name).toBe('vite-plugin-agent-eyes-assets')
+    expect(plugin?.apply).toBe('build')
+  })
+
+  it('returns null when the check is off or the guard is disabled', () => {
+    expect(agentAssetGuardFromGuard({ checks: { staticAssets: false } })).toBeNull()
+    expect(agentAssetGuardFromGuard({ level: 'warn', checks: ['secrets'] })).toBeNull()
   })
 })

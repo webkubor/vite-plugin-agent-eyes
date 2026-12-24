@@ -2,7 +2,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import type { Plugin } from 'vite'
-import type { GuardReportItem, GuardStaticAssetsOptions, NormalizedStaticAssetsCheck, StagedFile } from './guard-types.js'
+import { normalizeGuardConfig } from './guard-core.js'
+import type { AgentGuardOptions, GuardReportItem, GuardStaticAssetsOptions, NormalizedStaticAssetsCheck, StagedFile } from './guard-types.js'
 export type { GuardStaticAssetsOptions }
 
 export const ASSET_VIDEO_PATTERN = /\.(?:mp4|webm|mov|m4v|avi|mkv|flv|wmv|mpg|mpeg|m3u8)$/i
@@ -138,6 +139,12 @@ export function readAssetAllowFile(root: string, allowFile: string): Record<stri
   } catch {
     return {}
   }
+}
+
+/** 从 agentGit 同一份 guard 配置生成打包期插件；只用了 agentGit、没装 agentEyes 的项目靠它挂上打包检查。 */
+export function agentAssetGuardFromGuard(options: AgentGuardOptions = {}): Plugin | null {
+  const check = normalizeGuardConfig(options).checks.staticAssets
+  return check.enabled ? agentAssetGuard(check) : null
 }
 
 /** 打包期插件：build 开始前扫一遍 public 目录。配置在 configResolved 里取，兼容没有 environment API 的旧版 Vite。 */

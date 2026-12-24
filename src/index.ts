@@ -106,7 +106,7 @@ export {
   runGuard,
   runI18nChecks,
 }
-export { agentAssetGuard, runAssetLinkChecks } from './guard-assets.js'
+export { agentAssetGuard, agentAssetGuardFromGuard, runAssetLinkChecks } from './guard-assets.js'
 export type {
   AgentGuardChecks,
   AgentGuardLevel,

@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+## [0.23.1] - 2026-12-24
+
+### Fixed
+- 只用 `agentGit`、没装 `agentEyes` 的项目，0.23.0 的打包期静态资源检查不会自动挂上。新增 `agentAssetGuardFromGuard(guard)`：传与 `agentGit` 相同的 guard 配置，返回打包期插件，加进 `vite.plugins` 即可；检查关闭时返回 `null`。
+
 ## [0.23.0] - 2026-12-24
 
 ### Added
