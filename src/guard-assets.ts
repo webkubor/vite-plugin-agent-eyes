@@ -34,7 +34,9 @@ export function assetAllowReason(file: string, allow: Record<string, string>): s
 }
 
 /** 目录是否由代码动态拼接（如 `/figma/${logo}`），是则整目录算已引用。 */
-export function isDynamicAssetDir(references: string, dir: string): boolean {
+export function isDynamicAssetDir(references: string, dir: string | undefined): boolean {
+  // 根目录下的文件没有目录名；拿空串拼出来的规则（// 后跟任意字符）几乎必然命中，等于永不判孤儿
+  if (!dir) return false
   // `/figma/logo-${name}.svg`、`/empty-art/${kind}.svg`、'/figma/' + x 都算：目录后面跟着占位符或字符串拼接
   return new RegExp(`/${dir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}/[^'\"\`\n]{0,80}(?:\\$\\{|\\$[a-z_]|'\\s*\\+)`, 'i').test(references)
 }
@@ -55,7 +57,7 @@ export function runStaticAssetChecks(
     reason = `图片 ${(file.bytes / 1024).toFixed(0)} KB 超过 ${check.imageBlockBytes / 1024} KB`
   } else if (check.unreferenced && references !== undefined && name.startsWith('public/') && ASSET_CHECKABLE_PUBLIC.test(name)) {
     const rel = name.slice('public/'.length)
-    if (!references.includes(rel) && !isDynamicAssetDir(references, rel.includes('/') ? rel.split('/')[0] : '')) reason = '没有任何代码引用'
+    if (!references.includes(rel) && !isDynamicAssetDir(references, rel.includes('/') ? rel.split('/')[0] : undefined)) reason = '没有任何代码引用'
   }
   if (!reason || assetAllowReason(name, check.allow)) return []
 

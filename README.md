@@ -148,6 +148,8 @@ agentGit({
 
 不需要时 `checks: { staticAssets: false }` 关闭，或 `{ staticAssets: 'warn' }` 只提示不阻断。
 
+> 升级插件后先启动一次 `vite dev`：pre-commit hook 只在这时重新生成，否则提交期还是旧检查（打包期检查不受影响）。
+
 ### 真实浏览器 UI 视觉门禁（0.20.0+）
 
 纯代码层 `designTokens` 拦不住「变量存在但渲染成同色块 / 悬停隐形字 / 按钮回退原生灰 / 边框挤压裁切」。`agent-eyes visual-gate` 采用双驱动（`--driver auto`：本机已装 [`lite-browser`](https://github.com/webkubor/lite-browser) 时优先复用并支持 `--profile` 复用已登录会话；云端 Linux CI 自动回退直连 CDP，全程不强依赖 Playwright），在明暗双主题与真实鼠标悬停态下做渲染级硬拦截，并可选串联本机 `mlx-vlm-kit`（`vlm ui-review`）做第二道离线审图复核：

@@ -189,7 +189,8 @@ describe('createGuardHookScript · i18n', () => {
   it('embeds the normalized i18n config and loads the checker from the project dependency', () => {
     const script = createGuardHookScript({ checks: { i18n: { sourceLanguages: ['zh', 'en'] } } })
     expect(script).toContain('"sourceLanguages":["zh","en"]')
-    expect(script).toContain("await import('vite-plugin-agent-eyes')")
+    expect(script).toContain("createRequire(process.cwd() + '/').resolve('vite-plugin-agent-eyes')")
+    expect(script).toContain("import('vite-plugin-agent-eyes')")
     expect(script).toContain('const GUARD_REPORT_FILE = "log/guard-report.json";')
   })
 })

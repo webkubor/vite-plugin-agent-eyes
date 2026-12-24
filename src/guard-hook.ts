@@ -262,13 +262,25 @@ function renderGuardReport(result) {
  * hook 位于 <repo>/.git/hooks，裸模块名会沿父目录解析到项目自己的 node_modules。
  * 依赖没装时只提示、不阻断（与「未启动过 vite 时 guard 不存在」同一降级口径）。
  */
+// 钩子文件在 <主检出>/.git/hooks 下，裸模块名会解析到主检出的 node_modules：在 worktree 里提交时拿到的是主检出装的旧版本。
+// 所以先从当前仓库根解析，拿不到再退回裸模块名。
+const HOOK_IMPORT_SOURCE = String.raw`
+const importEyes = async () => {
+  try {
+    const { createRequire } = await import('node:module');
+    return import(createRequire(process.cwd() + '/').resolve('vite-plugin-agent-eyes'));
+  } catch {
+    return import('vite-plugin-agent-eyes');
+  }
+};
+`
+
 const HOOK_I18N_SOURCE = String.raw`
 if (I18N_CONFIG.enabled) {
   const staged = collectStagedFiles(process.cwd());
   if (staged.some((file) => file.path.endsWith('.json'))) {
     try {
-      const eyes = await import('vite-plugin-agent-eyes');
-      const extra = eyes.runI18nChecks(process.cwd(), I18N_CONFIG, staged);
+      const extra = (await importEyes()).runI18nChecks(process.cwd(), I18N_CONFIG, staged);
       if (extra.length > 0) {
         result = finalizeGuardResult(process.cwd(), GUARD_REPORT_FILE, resultFromItems(result.level, [...result.items, ...extra]));
       }
@@ -285,7 +297,7 @@ if (STATIC_ASSETS_CONFIG.enabled) {
   const staged = collectStagedFiles(process.cwd());
   let linked = [];
   if (STATIC_ASSETS_CONFIG.links && staged.some((file) => !file.binary)) {
-    try { linked = await (await import('vite-plugin-agent-eyes')).runAssetLinkChecks(staged, STATIC_ASSETS_CONFIG); } catch (error) {
+    try { linked = await (await importEyes()).runAssetLinkChecks(staged, STATIC_ASSETS_CONFIG); } catch (error) {
       console.log('[agent-eyes:guard] notice staticAssets: 链接检查未运行（' + (error instanceof Error ? error.message : String(error)) + '）');
     }
   }
@@ -319,6 +331,7 @@ export function createGuardHookScript(options: AgentGuardOptions = {}, cwd = pro
     `const isDynamicAssetDir = ${isDynamicAssetDir.toString()};`,
     `const runStaticAssetChecks = ${runStaticAssetChecks.toString()};`,
     `const STATIC_ASSETS_CONFIG = ${JSON.stringify(staticAssetsConfigWithAllow(options, cwd))};`,
+    HOOK_IMPORT_SOURCE.trim(),
     HOOK_RUNTIME_SOURCE.trim(),
     `let result = runGuard(${optionsJson}, process.cwd());`,
     `const I18N_CONFIG = ${JSON.stringify(normalizeGuardConfig(options).checks.i18n)};`,

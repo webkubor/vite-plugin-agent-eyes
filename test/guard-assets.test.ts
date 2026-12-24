@@ -43,6 +43,15 @@ describe('runStaticAssetChecks', () => {
     expect(runStaticAssetChecks(staged('public/figma/logo-x.svg', 10), check(), 'src={`/figma/logo-${name}.svg`}')).toEqual([])
   })
 
+  it('still flags an orphan that sits directly in public/ even when the code is full of // and templates', () => {
+    // 回归：根目录文件没有目录名，空串拼出的规则曾让它永远算「已引用」
+    // 样本里不能出现文件名本身；全是注释里的 // 和别的目录的模板，旧实现里空目录名会拼出 /^\/\// 并命中第一行
+    const noisy = "// https://x.y/z/a  see docs\nconst u = `/figma/${name}.svg`\n".repeat(50)
+    const items = runStaticAssetChecks(staged('public/lonely-icon.webp', 10), check(), noisy)
+    expect(items).toHaveLength(1)
+    expect(items[0]?.message).toContain('没有任何代码引用')
+  })
+
   it('honours the allow list by path and glob', () => {
     const allowed = check({ allow: { 'public/hero.mp4': '首屏主视觉，待迁 OSS', 'public/og/*': '分享图必须同域' } })
     expect(runStaticAssetChecks(staged('public/hero.mp4', 1024), allowed)).toEqual([])
@@ -216,5 +225,37 @@ describe('agentAssetGuardFromGuard', () => {
   it('returns null when the check is off or the guard is disabled', () => {
     expect(agentAssetGuardFromGuard({ checks: { staticAssets: false } })).toBeNull()
     expect(agentAssetGuardFromGuard({ level: 'warn', checks: ['secrets'] })).toBeNull()
+  })
+})
+
+describe('generated hook resolves the package from the repo root', () => {
+  function repoWithStub(rootExport: string, hookExport: string): { wt: string; hook: string } {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'agent-assets-pkg-'))
+    created.push(dir)
+    const wt = path.join(dir, 'wt')
+    const hooksHome = path.join(dir, 'elsewhere', 'hooks')
+    // 钩子所在目录的上级装着「旧版」包（没有新函数），正被提交的仓库里装着「新版」
+    for (const [home, body] of [[path.join(dir, 'elsewhere'), hookExport], [wt, rootExport]] as const) {
+      fs.mkdirSync(path.join(home, 'node_modules', 'vite-plugin-agent-eyes'), { recursive: true })
+      fs.writeFileSync(path.join(home, 'node_modules', 'vite-plugin-agent-eyes', 'package.json'), JSON.stringify({ name: 'vite-plugin-agent-eyes', type: 'module', exports: './index.js' }))
+      fs.writeFileSync(path.join(home, 'node_modules', 'vite-plugin-agent-eyes', 'index.js'), body)
+    }
+    execFileSync('git', ['init'], { cwd: wt, stdio: 'ignore' })
+    fs.mkdirSync(hooksHome, { recursive: true })
+    execFileSync('git', ['config', '--local', 'core.hooksPath', hooksHome], { cwd: wt, stdio: 'ignore' })
+    fs.writeFileSync(path.join(wt, 'a.tsx'), 'export const a = "https://cdn.example.com/x.png"\n')
+    execFileSync('git', ['add', '--', '.'], { cwd: wt, stdio: 'ignore' })
+    fs.writeFileSync(path.join(hooksHome, 'pre-commit'), `#!/usr/bin/env sh\nnode '${path.join(hooksHome, 'agent-eyes-guard.mjs')}' || exit 1\n`)
+    fs.writeFileSync(path.join(hooksHome, 'agent-eyes-guard.mjs'), createGuardHookScript({ checks: { staticAssets: { links: true } } }, wt))
+    return { wt, hook: path.join(hooksHome, 'agent-eyes-guard.mjs') }
+  }
+
+  it('uses the version installed in the checkout being committed to, not the one next to the hook file', () => {
+    const item = `{ check: 'staticAssets', severity: 'block', file: 'a.tsx', line: 1, message: 'FROM-REPO-ROOT' }`
+    const { wt, hook } = repoWithStub(`export const runAssetLinkChecks = async () => [${item}]`, 'export const nothingHere = 1')
+    const r = spawnSync(process.execPath, [hook], { cwd: wt, encoding: 'utf8' })
+    expect(r.status).toBe(1)
+    expect(r.stdout).toContain('FROM-REPO-ROOT')
+    expect(r.stdout).not.toContain('链接检查未运行')
   })
 })
