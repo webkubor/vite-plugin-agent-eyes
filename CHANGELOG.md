@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+## [0.23.3] - 2026-12-24
+
+### Fixed
+- 0.23.2 对「worktree 里 hook 加载到旧版包」的修复不生效：`createRequire(...).resolve()` 在只导出 `import` 条件的包上抛 `ERR_PACKAGE_PATH_NOT_EXPORTED`，随后退回裸模块名，仍然拿到旧版。改为在正在提交的仓库根下临时生成入口文件再导入，用完即删。已在一个真实的 Astro 站点 worktree 上验证：视频、超限图片、未引用的新图、真实主机上 404 的资源链接四项均被阻断。
+
 ## [0.23.2] - 2026-12-24
 
 ### Fixed
