@@ -262,15 +262,21 @@ function renderGuardReport(result) {
  * hook 位于 <repo>/.git/hooks，裸模块名会沿父目录解析到项目自己的 node_modules。
  * 依赖没装时只提示、不阻断（与「未启动过 vite 时 guard 不存在」同一降级口径）。
  */
-// 钩子文件在 <主检出>/.git/hooks 下，裸模块名会解析到主检出的 node_modules：在 worktree 里提交时拿到的是主检出装的旧版本。
-// 所以先从当前仓库根解析，拿不到再退回裸模块名。
+// 裸模块名是从 hook 文件所在目录往上解析的：在 git worktree 里 hook 放在主检出的 .git/hooks，
+// 拿到的是主检出装的旧版，新检查器找不到就静默跳过。createRequire 和 import.meta.resolve 的父路径
+// 参数在这里都不管用（包只导出 import 条件、解析仍从 hook 文件出发），所以在正在提交的仓库根下
+// 临时生成一个入口文件再导入，用完即删。
 const HOOK_IMPORT_SOURCE = String.raw`
 const importEyes = async () => {
+  const fs = await import('node:fs');
+  const { pathToFileURL } = await import('node:url');
+  const root = process.cwd();
+  const shim = root + '/.agent-eyes-hook-import.mjs';
+  fs.writeFileSync(shim, "export * from 'vite-plugin-agent-eyes';\n");
   try {
-    const { createRequire } = await import('node:module');
-    return import(createRequire(process.cwd() + '/').resolve('vite-plugin-agent-eyes'));
-  } catch {
-    return import('vite-plugin-agent-eyes');
+    return await import(pathToFileURL(shim).href);
+  } finally {
+    fs.rmSync(shim, { force: true });
   }
 };
 `

@@ -257,5 +257,7 @@ describe('generated hook resolves the package from the repo root', () => {
     expect(r.status).toBe(1)
     expect(r.stdout).toContain('FROM-REPO-ROOT')
     expect(r.stdout).not.toContain('链接检查未运行')
+    // 临时入口文件用完必须删掉，否则会出现在 git status 里
+    expect(fs.existsSync(path.join(wt, '.agent-eyes-hook-import.mjs'))).toBe(false)
   })
 })
