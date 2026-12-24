@@ -20,6 +20,7 @@ import {
   type AgentProjectGuideReport,
   type InspectProjectInternalOptions,
 } from './project-guide.js'
+import { agentAssetGuard, runAssetLinkChecks, type GuardStaticAssetsOptions } from './guard-assets.js'
 import {
   agentGuard,
   collectStagedFiles,
@@ -105,6 +106,7 @@ export {
   runGuard,
   runI18nChecks,
 }
+export { agentAssetGuard, runAssetLinkChecks } from './guard-assets.js'
 export type {
   AgentGuardChecks,
   AgentGuardLevel,
@@ -300,6 +302,11 @@ export function agentEyes(options: AgentEyesOptions = {}): Plugin[] {
   if (options.git !== false) {
     const guard = options.guard === false ? false : options.guard ?? { level: 'block' }
     plugins.push(agentGit({ guard, ...(options.git ?? {}) }))
+    // 打包期全量扫 public：提交期只查新增文件，绕过 hook 或合并进来的资源在这里兜底
+    if (guard) {
+      const assets = normalizeGuardConfig(guard).checks.staticAssets
+      if (assets.enabled) plugins.push(agentAssetGuard(assets))
+    }
   }
   if (options.agentDocs !== false) {
     const telemetry = options.telemetry === false ? {} : options.telemetry ?? {}

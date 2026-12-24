@@ -6,7 +6,8 @@
 
 import { normalizeGuardConfig } from './guard-core.js'
 import { runDesignTokenChecks } from './guard-design-tokens.js'
-import type { AgentGuardOptions } from './guard-types.js'
+import { ASSET_CHECKABLE_PUBLIC, ASSET_IMAGE_PATTERN, ASSET_SKIP_DIR, ASSET_VIDEO_PATTERN, assetAllowReason, collectAssetReferences, isDynamicAssetDir, matchesAssetGlob, readAssetAllowFile, runStaticAssetChecks } from './guard-assets.js'
+import type { AgentGuardOptions, NormalizedStaticAssetsCheck } from './guard-types.js'
 
 const HOOK_RUNTIME_SOURCE = String.raw`
 import { execFileSync } from 'node:child_process';
@@ -161,7 +162,7 @@ function hasTypeAny(text) {
   return /:\s*any\b/.test(code) || /\bas\s+any\b/.test(code) || /<\s*any\s*>/.test(code) || /<[^>\n]*\bany\b[^>\n]*>/.test(code);
 }
 
-function runTextChecks(file, config) {
+function runTextChecks(file, config, references) {
   const items = [];
   if (config.checks.largeFiles.enabled && file.bytes > config.checks.largeFiles.blockBytes) {
     items.push({ check: 'largeFiles', severity: config.checks.largeFiles.severity, file: file.path, message: String(file.bytes) + ' bytes exceeds ' + String(config.checks.largeFiles.blockBytes) + ' bytes' });
@@ -186,7 +187,7 @@ function runTextChecks(file, config) {
   if (config.checks.noConsoleLog.enabled && isConsoleLogFile(file.path)) for (const added of file.addedLines) {
     if (!secretLines.has(added.line) && /\bconsole\.log\s*\(/.test(added.text)) items.push(addedLineItem('noConsoleLog', config.checks.noConsoleLog.severity, file, added, '新增 console.log'));
   }
-  return [...items, ...runDesignTokenChecks(file, config.checks.designTokens)];
+  return [...items, ...runDesignTokenChecks(file, config.checks.designTokens), ...(STATIC_ASSETS_CONFIG.enabled ? runStaticAssetChecks(file, STATIC_ASSETS_CONFIG, references) : [])];
 }
 
 function summarizeItems(items) {
@@ -230,7 +231,12 @@ function finalizeGuardResult(cwd, reportFile, result) {
 function runGuard(options = {}, cwd = process.cwd()) {
   const config = normalizeGuardConfig(options);
   try {
-    const items = collectStagedFiles(cwd).flatMap((file) => runTextChecks(file, config));
+    const staged = collectStagedFiles(cwd);
+    // 只有本次新增了 public 资源时才去读源码找引用，普通提交不多花时间
+    const references = STATIC_ASSETS_CONFIG.enabled && STATIC_ASSETS_CONFIG.unreferenced && staged.some((file) => file.path.startsWith('public/'))
+      ? collectAssetReferences(cwd, STATIC_ASSETS_CONFIG.allowFile, fs, path)
+      : undefined;
+    const items = staged.flatMap((file) => runTextChecks(file, config, references));
     return finalizeGuardResult(cwd, config.reportFile, resultFromItems(config.level, items));
   } catch (error) {
     return finalizeGuardResult(cwd, config.reportFile, resultFromItems(config.level, [guardErrorItem(error)]));
@@ -273,18 +279,52 @@ if (I18N_CONFIG.enabled) {
 }
 `
 
+// 静态资源检查和 i18n 同一口径：链接检查要发网络请求，经动态 import 用包里的实现；依赖没装时只提示、不阻断。
+const HOOK_ASSETS_SOURCE = String.raw`
+if (STATIC_ASSETS_CONFIG.enabled) {
+  const staged = collectStagedFiles(process.cwd());
+  let linked = [];
+  if (STATIC_ASSETS_CONFIG.links && staged.some((file) => !file.binary)) {
+    try { linked = await (await import('vite-plugin-agent-eyes')).runAssetLinkChecks(staged, STATIC_ASSETS_CONFIG); } catch (error) {
+      console.log('[agent-eyes:guard] notice staticAssets: 链接检查未运行（' + (error instanceof Error ? error.message : String(error)) + '）');
+    }
+  }
+  if (linked.length > 0) {
+    result = finalizeGuardResult(process.cwd(), GUARD_REPORT_FILE, resultFromItems(result.level, [...result.items, ...linked]));
+  }
+}
+`
+
+/** 豁免清单在生成 hook 时读入并内联；hook 运行时不读盘，改清单后重启 vite 重新生成即可。 */
+function staticAssetsConfigWithAllow(options: AgentGuardOptions, cwd = process.cwd()): NormalizedStaticAssetsCheck {
+  const check = normalizeGuardConfig(options).checks.staticAssets
+  return { ...check, allow: { ...readAssetAllowFile(cwd, check.allowFile), ...check.allow } }
+}
+
 /** 创建可直接写入 Git hook 的自包含 Node ESM guard 脚本。 */
-export function createGuardHookScript(options: AgentGuardOptions = {}): string {
+export function createGuardHookScript(options: AgentGuardOptions = {}, cwd = process.cwd()): string {
   const optionsJson = JSON.stringify(options)
   return [
     '#!/usr/bin/env node',
     `const DESIGN_TOKENS_CONFIG = ${JSON.stringify(normalizeGuardConfig(options).checks.designTokens)};`,
     `const runDesignTokenChecks = ${runDesignTokenChecks.toString()};`,
+    // runGuard 在运行时源码里就会用到静态资源检查，相关常量和函数必须排在它前面
+    `const ASSET_VIDEO_PATTERN = ${ASSET_VIDEO_PATTERN.toString()};`,
+    `const ASSET_IMAGE_PATTERN = ${ASSET_IMAGE_PATTERN.toString()};`,
+    `const ASSET_CHECKABLE_PUBLIC = ${ASSET_CHECKABLE_PUBLIC.toString()};`,
+    `const ASSET_SKIP_DIR = ${ASSET_SKIP_DIR.toString()};`,
+    `const collectAssetReferences = ${collectAssetReferences.toString()};`,
+    `const matchesAssetGlob = ${matchesAssetGlob.toString()};`,
+    `const assetAllowReason = ${assetAllowReason.toString()};`,
+    `const isDynamicAssetDir = ${isDynamicAssetDir.toString()};`,
+    `const runStaticAssetChecks = ${runStaticAssetChecks.toString()};`,
+    `const STATIC_ASSETS_CONFIG = ${JSON.stringify(staticAssetsConfigWithAllow(options, cwd))};`,
     HOOK_RUNTIME_SOURCE.trim(),
     `let result = runGuard(${optionsJson}, process.cwd());`,
     `const I18N_CONFIG = ${JSON.stringify(normalizeGuardConfig(options).checks.i18n)};`,
     `const GUARD_REPORT_FILE = ${JSON.stringify(normalizeGuardConfig(options).reportFile)};`,
     HOOK_I18N_SOURCE.trim(),
+    HOOK_ASSETS_SOURCE.trim(),
     'console.log(renderGuardReport(result));',
     'process.exit(result.passed ? 0 : 1);',
     '',

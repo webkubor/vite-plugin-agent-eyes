@@ -124,6 +124,28 @@ agentGit({ guard: { checks: { i18n: { sourceLanguages: ['zh', 'en'] } } } })
 
 详见 [Guard 指南](https://webkubor.github.io/vite-plugin-agent-eyes/guide/guard)。
 
+### 静态资源检查（0.23.0+）
+
+`staticAssets` 默认启用、严重度为 `block`，防止图片和视频被直接打进代码包。提交时：视频阻断；图片超过 200 KB 阻断；新放进 `public/` 的图片没有任何代码引用阻断；新增行里写死的资源链接会真的访问一遍，404 阻断（超时、5xx 只警告）。打包时再全量扫一遍 `public/`，没引用的文件、视频、超限图片逐个列出并中断构建。
+
+```ts
+agentGit({
+  guard: {
+    checks: {
+      staticAssets: { imageBlockBytes: 200 * 1024, unreferenced: true, links: true },
+    },
+  },
+})
+```
+
+确需留在包里的文件（分享图、站点图标等），在仓库根的 `agent-eyes.assets.json` 写明原因：
+
+```json
+{ "public/og-image.png": "分享图必须同域", "public/brand/*.svg": "品牌 logo 随包发布" }
+```
+
+不需要时 `checks: { staticAssets: false }` 关闭，或 `{ staticAssets: 'warn' }` 只提示不阻断。
+
 ### 真实浏览器 UI 视觉门禁（0.20.0+）
 
 纯代码层 `designTokens` 拦不住「变量存在但渲染成同色块 / 悬停隐形字 / 按钮回退原生灰 / 边框挤压裁切」。`agent-eyes visual-gate` 采用双驱动（`--driver auto`：本机已装 [`lite-browser`](https://github.com/webkubor/lite-browser) 时优先复用并支持 `--profile` 复用已登录会话；云端 Linux CI 自动回退直连 CDP，全程不强依赖 Playwright），在明暗双主题与真实鼠标悬停态下做渲染级硬拦截，并可选串联本机 `mlx-vlm-kit`（`vlm ui-review`）做第二道离线审图复核：

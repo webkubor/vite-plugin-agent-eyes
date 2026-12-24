@@ -5,6 +5,7 @@
  */
 
 import { runDesignTokenChecks } from './guard-design-tokens.js'
+import { collectAssetReferences, readAssetAllowFile, runStaticAssetChecks } from './guard-assets.js'
 import { runI18nChecks } from './guard-i18n.js'
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
@@ -19,6 +20,9 @@ import {
   DEFAULT_FILE_LENGTH_BLOCK,
   DEFAULT_FILE_LENGTH_WARN,
   DEFAULT_LARGE_FILE_BLOCK_BYTES,
+  DEFAULT_ASSET_IMAGE_BLOCK_BYTES,
+  DEFAULT_ASSET_ALLOW_FILE,
+  DEFAULT_ASSET_LINK_TIMEOUT_MS,
   DEFAULT_REPORT_FILE,
   ENV_FILE_PATTERN,
   GENERATED_FILE_PATTERN,
@@ -34,6 +38,7 @@ import {
   type GuardEnvParityOptions,
   type GuardFileLengthOptions,
   type GuardI18nOptions,
+  type GuardStaticAssetsOptions,
   type GuardLargeFilesOptions,
   type GuardReportItem,
   type GuardResult,
@@ -57,6 +62,10 @@ function severityFor(level: AgentGuardLevel, requested: GuardCheckSwitch | undef
   if (level === 'warn') return 'warn'
   if (requested === 'warn' || requested === 'block') return requested
   return fallback
+}
+
+function staticAssetsOptions(checks: AgentGuardOptions['checks']): GuardStaticAssetsOptions {
+  return checks && !Array.isArray(checks) && typeof checks.staticAssets === 'object' ? checks.staticAssets : {}
 }
 
 function largeFilesOptions(checks: AgentGuardOptions['checks']): GuardLargeFilesOptions {
@@ -117,6 +126,7 @@ export function normalizeGuardConfig(options: AgentGuardOptions = {}): Normalize
   const cssVars = cssVarsOptions(checks)
   const envParity = envParityOptions(checks)
   const i18n = i18nOptions(checks)
+  const staticAssets = staticAssetsOptions(checks)
   const designTokens = checks && !Array.isArray(checks) && typeof checks.designTokens === 'object' ? checks.designTokens : {}
 
   return {
@@ -175,6 +185,18 @@ export function normalizeGuardConfig(options: AgentGuardOptions = {}): Normalize
         sourceLanguages: i18n.sourceLanguages ?? ['en'],
         languages: i18n.languages ?? [],
         ignoreKeys: i18n.ignoreKeys ?? [],
+      },
+      staticAssets: {
+        enabled: enabledFor(checks, 'staticAssets'),
+        // 默认 block：资源一旦进了代码包就跟着每次发版走，构建、lint 都不会报，只有看包体积才发现。
+        severity: severityFor(level, switchValue(checks, 'staticAssets'), 'block'),
+        imageBlockBytes: staticAssets.imageBlockBytes ?? DEFAULT_ASSET_IMAGE_BLOCK_BYTES,
+        unreferenced: staticAssets.unreferenced !== false,
+        links: staticAssets.links !== false,
+        linkTimeoutMs: staticAssets.linkTimeoutMs ?? DEFAULT_ASSET_LINK_TIMEOUT_MS,
+        allowFile: staticAssets.allowFile ?? DEFAULT_ASSET_ALLOW_FILE,
+        // 生成 hook 时由 staticAssetsConfigWithAllow 读入并内联
+        allow: (options as { __assetAllow?: Record<string, string> }).__assetAllow ?? {},
       },
     },
   }
@@ -523,10 +545,20 @@ function finalizeGuardResult(cwd: string, reportFile: string, result: GuardResul
 
 /** 运行 agent guard，写入 JSON 报告，并返回结构化结果。 */
 export function runGuard(options: AgentGuardOptions = {}, cwd = process.cwd()): GuardResult {
-  const config = normalizeGuardConfig(options)
+  let config = normalizeGuardConfig(options)
+  try {
+    // 豁免清单随仓库走，core 与生成 hook 读同一份
+    config = { ...config, checks: { ...config.checks, staticAssets: { ...config.checks.staticAssets, allow: { ...readAssetAllowFile(cwd, config.checks.staticAssets.allowFile), ...config.checks.staticAssets.allow } } } }
+  } catch {
+    // 读不了清单就按没有豁免处理
+  }
   try {
     const staged = collectStagedFiles(cwd)
-    const items = staged.flatMap((file) => runTextChecks(file, config))
+    // 只有本次新增了 public 资源时才去读源码找引用，普通提交不多花时间
+    const references = config.checks.staticAssets.enabled && config.checks.staticAssets.unreferenced && staged.some((file) => file.path.startsWith('public/'))
+      ? collectAssetReferences(cwd, config.checks.staticAssets.allowFile, fs, path)
+      : undefined
+    const items = staged.flatMap((file) => runTextChecks(file, config, references))
 
     if (config.checks.cssVars.enabled && staged.some((file) => CSS_VAR_FILE_PATTERN.test(file.path))) {
       const declared = collectDeclaredCssVars(cwd, config.checks.cssVars.declareFrom)
@@ -572,7 +604,7 @@ export function renderGuardReport(result: GuardResult): string {
 }
 
 /** 对 staged 文件内容和新增行执行轻量文本检查。 */
-export function runTextChecks(file: StagedFile, config: NormalizedGuardConfig): GuardReportItem[] {
+export function runTextChecks(file: StagedFile, config: NormalizedGuardConfig, references?: string): GuardReportItem[] {
   const items: GuardReportItem[] = []
 
   if (config.checks.largeFiles.enabled && file.bytes > config.checks.largeFiles.blockBytes) {
@@ -583,6 +615,8 @@ export function runTextChecks(file: StagedFile, config: NormalizedGuardConfig): 
       message: `${file.bytes} bytes exceeds ${config.checks.largeFiles.blockBytes} bytes`,
     })
   }
+
+  items.push(...runStaticAssetChecks(file, config.checks.staticAssets, references))
 
   const lines = lineCount(file.content)
   const skipLength = GENERATED_FILE_PATTERN.test(file.path) || HISTORY_DOCUMENT_PATTERN.test(file.path)

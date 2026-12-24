@@ -129,7 +129,7 @@ export function agentGuard(options: AgentGuardOptions = {}): Plugin {
       }
 
       const guardFile = path.join(hooks.repoHooks, GUARD_FILE_NAME)
-      writeIfChanged(guardFile, createGuardHookScript(options))
+      writeIfChanged(guardFile, createGuardHookScript(options, root))
 
       if (writeIfChanged(preCommitFile, preCommitScript(guardFile))) {
         fs.chmodSync(preCommitFile, 0o755)

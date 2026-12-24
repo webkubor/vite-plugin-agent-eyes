@@ -77,6 +77,20 @@ export interface GuardI18nOptions {
   ignoreKeys?: string[]
 }
 
+/** 静态资源检查配置。 */
+export interface GuardStaticAssetsOptions {
+  /** 图片阻断阈值，默认 200 KB。 */
+  imageBlockBytes?: number
+  /** 新放进 public/ 的资源没有任何代码引用时阻断，默认开。 */
+  unreferenced?: boolean
+  /** 新增行里写死的资源链接逐个访问，404 阻断；默认开。 */
+  links?: boolean
+  /** 单个链接的访问超时毫秒数，默认 5000。 */
+  linkTimeoutMs?: number
+  /** 豁免清单文件（相对仓库根），JSON 对象：路径或通配符 → 原因。 */
+  allowFile?: string
+}
+
 /** 内置检查项配置。 */
 export interface AgentGuardChecks {
   /** 检测新增颜色字面量，默认 warn。 */
@@ -99,6 +113,8 @@ export interface AgentGuardChecks {
   envParity?: GuardCheckSwitch | GuardEnvParityOptions
   /** 检测源语言包本次新增的 key 是否每种语言都有、占位符是否一致。 */
   i18n?: GuardCheckSwitch | GuardI18nOptions
+  /** 视频、大图、没引用的 public 文件不进代码包；写死的资源链接要能访问。 */
+  staticAssets?: GuardCheckSwitch | GuardStaticAssetsOptions
 }
 
 /** agentGuard 用户配置。 */
@@ -133,6 +149,18 @@ export interface NormalizedFileLengthCheck extends NormalizedGuardCheck {
   warn: number
   /** 阻断阈值行数。 */
   block: number
+}
+
+/** 标准化后的静态资源检查配置。 */
+export interface NormalizedStaticAssetsCheck extends NormalizedGuardCheck {
+  imageBlockBytes: number
+  unreferenced: boolean
+  links: boolean
+  linkTimeoutMs: number
+  /** 豁免清单文件（相对仓库根）。 */
+  allowFile: string
+  /** 豁免清单内容，路径或通配符 → 原因；生成 hook 时读入并内联。 */
+  allow: Record<string, string>
 }
 
 /** 标准化后的 CSS 自定义属性检查配置。 */
@@ -185,6 +213,7 @@ export interface NormalizedGuardConfig {
     cssVars: NormalizedCssVarsCheck
     envParity: NormalizedEnvParityCheck
     i18n: NormalizedI18nCheck
+  staticAssets: NormalizedStaticAssetsCheck
   }
 }
 
@@ -243,6 +272,9 @@ export const DEFAULT_REPORT_FILE = 'log/guard-report.json'
 
 /** 默认大文件阻断阈值。 */
 export const DEFAULT_LARGE_FILE_BLOCK_BYTES = 1024 * 1024
+export const DEFAULT_ASSET_IMAGE_BLOCK_BYTES = 200 * 1024
+export const DEFAULT_ASSET_LINK_TIMEOUT_MS = 5000
+export const DEFAULT_ASSET_ALLOW_FILE = 'agent-eyes.assets.json'
 
 /** 默认文件长度警告阈值。 */
 export const DEFAULT_FILE_LENGTH_WARN = 400
