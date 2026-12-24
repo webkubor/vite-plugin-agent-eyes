@@ -140,70 +140,23 @@ export function readAssetAllowFile(root: string, allowFile: string): Record<stri
   }
 }
 
-/** 打包期插件：build 开始前扫一遍 public 目录。 */
+/** 打包期插件：build 开始前扫一遍 public 目录。配置在 configResolved 里取，兼容没有 environment API 的旧版 Vite。 */
 export function agentAssetGuard(options: NormalizedStaticAssetsCheck, root?: string): Plugin {
   const resolved = { ...options, allow: { ...readAssetAllowFile(root ?? process.cwd(), options.allowFile), ...options.allow } }
+  let dirs: { root: string; publicDir: string } = { root: root ?? process.cwd(), publicDir: '' }
   return {
     name: 'vite-plugin-agent-eyes-assets',
     apply: 'build',
+    configResolved(config) {
+      const projectRoot = config.root || process.cwd()
+      dirs = { root: projectRoot, publicDir: config.publicDir || path.join(projectRoot, 'public') }
+    },
     buildStart() {
-      const root = this.environment?.config?.root ?? process.cwd()
-      const publicDir = this.environment?.config?.publicDir ?? path.join(root, 'public')
-      const items = collectStaticAssetProblems(root, publicDir, resolved)
+      const items = collectStaticAssetProblems(dirs.root, dirs.publicDir, resolved)
       if (items.length === 0) return
       const block = items.some((item) => item.severity === 'block')
       this.warn(`[agent-eyes:assets] ${block ? 'BLOCK' : 'WARN'} ${items.length} 个静态资源不合规：\n` + items.map((item) => `- ${item.file}：${item.message}`).join('\n'))
       if (block) this.error(`[agent-eyes:assets] BLOCK ${items.length} 个静态资源不合规`)
     },
   }
-}
-
-// 只查资源类链接：图片 / 视频后缀，或路径里有常见静态资源目录名
-const ASSET_URL = /https?:\/\/[^\s'"`<>)]+?\.(?:png|jpe?g|gif|webp|avif|svg|ico|mp4|webm|mov|woff2?|ttf|otf)(?:\?[^\s'"`<>)]*)?(?![\w.])/gi
-const ASSET_PATH = /https?:\/\/[^\s'"`<>)]*\/(?:config-assets|static-assets|assets|uploads?|media|images?|blog-media|cdn)\/[^\s'"`<>)]+/gi
-const LINK_SOURCE = /\.(?:[cm]?[jt]sx?|astro|vue|svelte|css|s[ac]ss|less|styl|html|json|md|mdx)$/i
-
-/** 提交期：新增行里写死的资源链接逐个访问。404 / 410 阻断；超时、连接失败、5xx 只警告（可能是离线或鉴权）。 */
-export async function runAssetLinkChecks(
-  staged: StagedFile[],
-  check: NormalizedStaticAssetsCheck,
-  fetchImpl: typeof fetch = fetch,
-): Promise<GuardReportItem[]> {
-  if (!check.enabled || !check.links) return []
-  const targets: { url: string; file: string; line: number }[] = []
-  for (const file of staged) {
-    if (file.binary || !LINK_SOURCE.test(file.path) || ASSET_SKIP_DIR.test(file.path)) continue
-    for (const added of file.addedLines) {
-      const found = new Set<string>()
-      for (const re of [ASSET_URL, ASSET_PATH]) for (const m of added.text.matchAll(re)) found.add(m[0])
-      for (const url of found) {
-        // 带占位符的不是真实地址，查不了
-        if (/[${}<>]/.test(url)) continue
-        targets.push({ url, file: file.path, line: added.line })
-      }
-    }
-  }
-  const items: GuardReportItem[] = []
-  // 最多并发 6 个，避免一次提交几十个链接时把对端打满
-  const queue = [...targets]
-  const workers = Array.from({ length: Math.min(6, queue.length) }, async () => {
-    while (queue.length) {
-      const target = queue.shift()
-      if (!target) return
-      try {
-        const signal = AbortSignal.timeout(check.linkTimeoutMs)
-        let res = await fetchImpl(target.url, { method: 'HEAD', signal, redirect: 'follow' })
-        if (res.status === 405 || res.status === 403 || res.status === 501) res = await fetchImpl(target.url, { signal, redirect: 'follow' })
-        if (res.status === 404 || res.status === 410) {
-          items.push({ check: 'staticAssets', severity: check.severity, file: target.file, line: target.line, message: `资源链接 ${res.status}：${target.url}（文件先上传到公司 OSS，再在代码里引用）` })
-        } else if (res.status >= 500) {
-          items.push({ check: 'staticAssets', severity: 'warn', file: target.file, line: target.line, message: `资源链接返回 ${res.status}：${target.url}` })
-        }
-      } catch (error) {
-        items.push({ check: 'staticAssets', severity: 'warn', file: target.file, line: target.line, message: `资源链接没访问通（${error instanceof Error ? error.name : 'error'}）：${target.url}` })
-      }
-    }
-  })
-  await Promise.all(workers)
-  return items
 }
