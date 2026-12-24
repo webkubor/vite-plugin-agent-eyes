@@ -138,6 +138,8 @@ agentGit({
 })
 ```
 
+只用了 `agentGit`、没装 `agentEyes` 的项目，打包检查不会自动挂上，在 `vite.plugins` 里加一行：`agentAssetGuardFromGuard(<与 agentGit 相同的 guard 配置>)`（返回 `null` 表示检查已关闭，Vite 会忽略）。
+
 确需留在包里的文件（分享图、站点图标等），在仓库根的 `agent-eyes.assets.json` 写明原因：
 
 ```json
