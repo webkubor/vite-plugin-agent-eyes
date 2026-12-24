@@ -11,7 +11,7 @@ import path from 'node:path'
 import { createRequire } from 'node:module'
 import { fileURLToPath } from 'node:url'
 import type { Plugin } from 'vite'
-import { inspectEngineering, type EngineeringInspection } from './engineering'
+import { inspectEngineering, type EngineeringInspection } from './engineering.js'
 
 /** 启动横幅配置。 */
 export interface AgentBannerOptions {

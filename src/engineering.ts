@@ -9,7 +9,7 @@
 
 import fs from 'node:fs'
 import path from 'node:path'
-import { inspectCrawler, type CrawlerInspection } from './crawler'
+import { inspectCrawler, type CrawlerInspection } from './crawler.js'
 
 /** 工程体检选项。 */
 export interface EngineeringInspectionOptions {

@@ -18,8 +18,8 @@ import {
   type VisualGateTheme,
   type VisualGateVlmMode,
   type VisualGateVlmProvider,
-} from './visual-gate-audit'
-import { runVisualGate } from './visual-gate'
+} from './visual-gate-audit.js'
+import { runVisualGate } from './visual-gate.js'
 
 interface ParsedCli {
   command: string

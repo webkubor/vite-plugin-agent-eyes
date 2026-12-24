@@ -10,8 +10,8 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import type { Plugin } from 'vite'
-import { lineCount } from './guard-core'
-import { DEFAULT_CSS_LENGTH_WARN, DEFAULT_FILE_LENGTH_WARN } from './guard-types'
+import { lineCount } from './guard-core.js'
+import { DEFAULT_CSS_LENGTH_WARN, DEFAULT_FILE_LENGTH_WARN } from './guard-types.js'
 
 const DEFAULT_INCLUDE = /\.(?:ts|tsx|js|jsx|mjs|cjs|vue|svelte|astro|css|scss|sass|less)$/
 // dot 开头目录（.git/.claude/.worktrees/.next/.nuxt/.astro/.cache 等）是工具链/缓存/第三方产物，

@@ -10,7 +10,7 @@ import {
   type InteractionEntryOptions,
   type InteractionKind,
   type InteractionTargetLike,
-} from './interaction'
+} from './interaction.js'
 
 const DEFAULT_ENDPOINT = '/dev/log'
 

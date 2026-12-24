@@ -2,7 +2,7 @@
  * 设计 token 提交检查：只报告新增行里的颜色字面量。
  * 路由：无；API：无。纯函数同时序列化进独立 Git hook，不能依赖模块闭包。
  */
-import type { GuardReportItem, NormalizedGuardConfig, StagedFile } from './guard-types'
+import type { GuardReportItem, NormalizedGuardConfig, StagedFile } from './guard-types.js'
 
 /** 扫描新增颜色；读取完整快照仅用于识别跨行注释。 */
 export function runDesignTokenChecks(

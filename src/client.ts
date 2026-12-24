@@ -11,10 +11,10 @@ import {
   installBrowserAuthState,
   type AgentAuthProfileInput,
   type AgentAuthState,
-} from './auth-state'
-import { installAgentInteractionTracer } from './interaction-client'
+} from './auth-state.js'
+import { installAgentInteractionTracer } from './interaction-client.js'
 
-export type { AgentAuthProfileInput, AgentAuthState } from './auth-state'
+export type { AgentAuthProfileInput, AgentAuthState } from './auth-state.js'
 export {
   installAgentInteractionTracer,
   recordInteraction,
@@ -22,7 +22,7 @@ export {
   type InteractionEntry,
   type InteractionKind,
   type InteractionTargetLike,
-} from './interaction-client'
+} from './interaction-client.js'
 
 const DEFAULT_ENDPOINT = '/dev/log'
 

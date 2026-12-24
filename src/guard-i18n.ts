@@ -14,7 +14,7 @@
 import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import path from 'node:path'
-import type { GuardReportItem, NormalizedI18nCheck, StagedFile } from './guard-types'
+import type { GuardReportItem, NormalizedI18nCheck, StagedFile } from './guard-types.js'
 
 /** 语言代码：en、zh、zh-Hant、pt-BR、zh_CN；`zh-Hant.overrides` 这类辅助文件不算语言。 */
 const LANG_CODE = /^[a-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*$/

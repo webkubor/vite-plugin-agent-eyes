@@ -2,10 +2,10 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import type { Plugin } from 'vite'
-import { inspectCrawler } from './crawler'
-import { captureScreenshot, inspectBrowserCapability } from './cdp'
+import { inspectCrawler } from './crawler.js'
+import { captureScreenshot, inspectBrowserCapability } from './cdp.js'
 
-import { launcherConfig, launcherScript, launcherSettings, type LauncherOptions } from './visual-launcher'
+import { launcherConfig, launcherScript, launcherSettings, type LauncherOptions } from './visual-launcher.js'
 
 export interface AgentVisualOptions extends LauncherOptions {
   enabled?: boolean
