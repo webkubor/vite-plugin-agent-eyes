@@ -4,6 +4,18 @@
 
 ## [Unreleased]
 
+## [0.23.0] - 2026-12-24
+
+### Added
+- `agentGuard` 新增 `staticAssets` 检查，默认启用、严重度为 `block`，防止图片和视频被直接打进代码包：
+  - **提交期**：视频文件阻断；图片超过 `imageBlockBytes`（默认 200 KB）阻断；新放进 `public/` 的图片和字体没有任何代码引用时阻断（目录由代码动态拼接，如 `/figma/${logo}`，算已引用）。
+  - **链接检查**：新增行里写死的资源链接（图片 / 视频后缀，或 `static-assets`、`uploads` 等资源目录）逐个访问，404 / 410 阻断；超时、连接失败、5xx 只警告，离线提交不受影响。HEAD 不被允许时自动改 GET。
+  - **打包期**：`vite build` 开始前扫整个 `publicDir`，逐个列出没引用的文件、视频、超限图片并中断构建；用 `build` 配合 `agentAssetGuard` 可单独挂。
+  - 确需留在包里的文件（分享图、站点图标等）在仓库根的 `agent-eyes.assets.json` 按路径或通配符写明原因豁免，例如 `{ "public/og-image.png": "分享图必须同域" }`。
+  - 关闭或降级：`checks: { staticAssets: false }` 或 `{ staticAssets: 'warn' }`；`unreferenced`、`links` 可单独关。
+
+> **升级注意**：这是默认启用的新检查。仓库里会提交视频、或单张图片超过 200 KB 的项目，升级后提交会被拦——按提示把资源传到文件服务后用链接引用，或在 `agent-eyes.assets.json` 里写明原因豁免。
+
 ## [0.22.1] - 2026-12-24
 
 ### Fixed

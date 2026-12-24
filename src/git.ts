@@ -413,7 +413,7 @@ export function agentGit(options: AgentGitOptions = {}): Plugin {
             ...(guard || {}),
             allowSecrets: [...((guard || {}).allowSecrets ?? []), ...ownWebhookUrls],
           }
-          const wroteGuard = guardFile ? writeIfChanged(guardFile, createGuardHookScript(guardOptions)) : false
+          const wroteGuard = guardFile ? writeIfChanged(guardFile, createGuardHookScript(guardOptions, root)) : false
           if (writeIfChanged(file, preCommitScript(precommit, guardFile))) {
             fs.chmodSync(file, 0o755)
             installed.push('pre-commit')

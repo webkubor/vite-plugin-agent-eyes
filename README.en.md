@@ -104,6 +104,22 @@ For exceptions use `designTokens: { level: 'warn', tokenFiles: ['**/tokens.*', '
 
 `i18n` blocks by default when a commit touches locale files: every key newly added to a source language (default `en`; set `sourceLanguages: ['zh', 'en']`) must exist in every supported language, and placeholders (`{{x}}` / `{x}`) must match the source. Invalid locale JSON is blocked. Only new keys are checked, so existing gaps never block. The locale directory and language list are detected automatically. See the [Guard guide](https://webkubor.github.io/vite-plugin-agent-eyes/guide/guard).
 
+## Static asset guard (0.23.0+)
+
+`staticAssets` is on by default with `block` severity, so images and videos don't end up inside the bundle. On commit: video files are blocked, images over 200 KB are blocked, and a new file dropped into `public/` that nothing references is blocked. Hardcoded asset URLs on added lines are actually fetched: 404 blocks, while timeouts and 5xx only warn. At build time the whole `public/` folder is scanned and the build stops with a list of unreferenced files, videos and oversized images.
+
+```ts
+agentGit({ guard: { checks: { staticAssets: { imageBlockBytes: 200 * 1024, unreferenced: true, links: true } } } })
+```
+
+Files that must ship with the bundle (social share images, favicons) are exempted in `agent-eyes.assets.json` at the repo root, each with a reason:
+
+```json
+{ "public/og-image.png": "share image must be same-origin" }
+```
+
+Turn it off with `checks: { staticAssets: false }`, or downgrade to a warning with `{ staticAssets: 'warn' }`.
+
 ## Real-browser UI visual gate (0.20.0+)
 
 Code-only token checks cannot catch rendered regressions such as same-color-on-same-color blocks, hover-state invisible text, unstyled dark-mode fallback buttons, or cramped/clipped buttons. `agent-eyes visual-gate` uses a dual driver (`--driver auto`: prefers local [`lite-browser`](https://github.com/webkubor/lite-browser) with optional `--profile` login reuse when installed, and falls back to direct headless Chromium CDP in cloud CI — no Playwright install required) across light/dark themes and real mouse hover states, saving screenshots and JSON reports on failure, with an optional second-pass offline review via `mlx-vlm-kit` (`--vlm auto|required`):
