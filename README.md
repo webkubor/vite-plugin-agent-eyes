@@ -22,6 +22,14 @@
 
 > 这是 npm 版 0.17.1 在隔离 Vite 8 示例中的真实画面：触发模拟异常后，页面读取插件写出的本地 `errors.log`。[素材与采样说明](./assets/demo/README.md)。
 
+### 0.22.1 修复：node16 / nodenext 下类型不再退化为 any
+
+<p align="center">
+  <img src="assets/demo/agent-eyes-v0.22.1-nodenext-types.png" alt="同一份 vite.config.ts 在 nodenext 下：0.22.0 写错 visual.position 不报错，0.22.1 被 tsc 拦下" width="900" />
+</p>
+
+> 本机实测：`module` / `moduleResolution` 设为 `nodenext` 时，0.22.0 的类型声明找不到相对导入，配置项悄悄变成 any；0.22.1 补齐了 `.js` 扩展名，拼错的取值会被 tsc 报出来。对应 [#26](https://github.com/webkubor/vite-plugin-agent-eyes/issues/26)。
+
 ## 30 秒看懂它
 
 https://github.com/user-attachments/assets/e039b812-c366-421f-9f08-afdee5ea428a

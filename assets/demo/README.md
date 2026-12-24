@@ -1,5 +1,9 @@
 # README 演示素材
 
+## v0.22.1 类型修复对比
+
+`agent-eyes-v0.22.1-nodenext-types.png` 是本机两个临时项目的真实 `tsc` 输出：两边使用同一份 `vite.config.ts`（故意把 `visual.position` 写成 `'middle-center'`）和同一份 tsconfig（`module` / `moduleResolution: nodenext`、`skipLibCheck: true`、Vite 7、TypeScript 5），一边安装 npm 上的 0.22.0，一边安装本仓修复后打出的包。图中命令输出与退出码均为实际运行结果，只做了 HTML 排版。
+
 ## v0.17.1 异常采集演示
 
 `agent-eyes-v0.17.1-log.png` 和 `agent-eyes-v0.17.1-demo.mp4` 来自隔离的本地示例：固定安装 npm 版 `vite-plugin-agent-eyes@0.17.1` 和 Vite 8.2.0，仅绑定 127.0.0.1。示例使用模拟错误 `DEMO_AGENT_EYES_0171`，页面展示的内容直接读取插件实际写出的本地 `errors.log`，没有使用真实账户、项目或用户数据。

@@ -22,6 +22,14 @@
 
 > The npm release 0.17.1 running in an isolated Vite 8 example: after a simulated browser error, the page reads the plugin's actual local `errors.log`. [Capture details](./assets/demo/README.md).
 
+### 0.22.1 fix: types no longer degrade to any under node16 / nodenext
+
+<p align="center">
+  <img src="assets/demo/agent-eyes-v0.22.1-nodenext-types.png" alt="Same vite.config.ts under nodenext: 0.22.0 accepts a wrong visual.position silently, 0.22.1 is caught by tsc" width="900" />
+</p>
+
+> Measured locally: with `module` / `moduleResolution` set to `nodenext`, 0.22.0's declaration files could not resolve relative imports, so options silently became any. 0.22.1 adds the `.js` extensions and tsc reports the typo again. See [#26](https://github.com/webkubor/vite-plugin-agent-eyes/issues/26).
+
 ## See it in 30 seconds
 
 https://github.com/user-attachments/assets/e039b812-c366-421f-9f08-afdee5ea428a
