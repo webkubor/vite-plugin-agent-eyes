@@ -13,7 +13,7 @@
 </p>
 
 <p align="center">
-  <strong><a href="https://www.npmjs.com/package/vite-plugin-agent-eyes">npm 安装</a></strong> · <a href="#一分钟接入">快速上手</a> · <a href="https://webkubor.github.io/vite-plugin-agent-eyes/">在线文档</a> · <a href="./CHANGELOG.md">更新日志</a> · <a href="LICENSE">许可证</a>
+  <strong><a href="https://www.npmjs.com/package/vite-plugin-agent-eyes">npm 安装</a></strong> · <a href="#一分钟接入">快速上手</a> · <a href="https://webkubor.github.io/vite-plugin-agent-eyes/">在线文档</a> · <a href="https://webkubor.online/feedback?project=vite-plugin-agent-eyes">反馈</a> · <a href="./CHANGELOG.md">更新日志</a> · <a href="LICENSE">许可证</a>
 </p>
 
 <p align="center">
